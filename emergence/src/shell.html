@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--CSP-->
+<script>document.documentElement.classList.add('js');</script>
+<title>EMERGENCE</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  [hidden] { display: none !important; }
+  #splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    color: #eef3fb; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #splash .panel { padding: 90px 120px; background: radial-gradient(closest-side, rgba(0,0,0,0.72), rgba(0,0,0,0.5) 55%, rgba(0,0,0,0)); }
+  #splash h1 { margin: 0; font-weight: 100; font-size: clamp(40px, 9vw, 128px); letter-spacing: 0.32em; margin-right: -0.32em;
+    text-shadow: 0 0 40px rgba(0, 0, 0, 0.9); }
+  #splash .sub { margin: 10px 0 36px; font-weight: 300; letter-spacing: 0.22em; font-size: clamp(12px, 1.4vw, 17px); color: #b9d8f5;
+    text-shadow: 0 0 12px #000; }
+  #load { width: 320px; margin: 0 auto; font-size: 12px; letter-spacing: 0.14em; color: #9fb4cc; }
+  #load::before { content: ""; display: block; height: 1px; background: rgba(255, 255, 255, 0.18); }
+  #bar { height: 1px; width: 0; margin: -1px 0 12px; background: #8fd0ff; transition: width 0.2s; }
+  button { font: 500 14px system-ui, -apple-system, sans-serif; letter-spacing: 0.16em; color: #eef3fb; cursor: pointer;
+    background: rgba(8, 12, 20, 0.6); border: 1px solid rgba(160, 205, 255, 0.45); border-radius: 40px; padding: 14px 30px; margin: 0 8px;
+    backdrop-filter: blur(10px); transition: background 0.2s, border-color 0.2s; }
+  button:hover, button:focus-visible { background: rgba(70, 130, 200, 0.4); border-color: #bfe0ff; }
+  #splash .hint { margin-top: 30px; font-size: 13px; letter-spacing: 0.08em; color: #aebdd2; text-shadow: 0 0 8px #000; }
+  .nojs { max-width: 330px; margin: 0 auto; font-size: 15px; line-height: 1.6; color: #eef3fb; }
+  /* File previews (WhatsApp, Mail, Quick Look) do not run scripts: say so instead of sitting on "starting". */
+  .js .nojs, html:not(.js) #load, html:not(.js) .hint { display: none; }
+  #rec { position: fixed; top: 14px; right: 16px; color: #ff5d5d; font: 600 12px system-ui, sans-serif; letter-spacing: 0.2em; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="splash">
+  <div class="panel">
+    <h1>EMERGENCE</h1>
+    <p class="sub">EIGHT ACTS · ONE FILE · EVERY PIXEL AND NOTE COMPUTED IN YOUR BROWSER</p>
+    <p class="nojs">The demo can't run in this preview. Open the file in Chrome on a computer.</p>
+    <div id="load"><div id="bar"></div><span id="status">starting</span></div>
+    <div id="buttons" hidden><button id="begin">▶ WATCH THE SHOW</button><button id="explore">EXPLORE</button></div>
+    <p class="hint">sound on · F fullscreen · Space pause · M mute · H under the hood · X x-ray · 1–8 jump to an act</p>
+  </div>
+</div>
+<div id="rec" hidden>● REC</div>
+<!--SCRIPTS-->
+</body>
+</html>
