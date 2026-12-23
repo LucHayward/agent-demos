@@ -1,0 +1,810 @@
+/* AETHER - interface layer
+   Premium dark HUD. All chrome is non-interactive except the form nav.
+   Idle fade is driven by body.ui-hidden; intro gating by body.ui-ready. */
+
+:root {
+  --ink: #eef2ff;
+  --ink-dim: rgba(238, 242, 255, 0.74);
+  --ink-faint: rgba(238, 242, 255, 0.60);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --glass: rgba(14, 17, 28, 0.42);
+  --glass-strong: rgba(12, 15, 26, 0.62);
+  --accent: #9db8ff;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #030407;
+  color: var(--ink);
+  font-family: "Inter", "Helvetica Neue", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", "PingFang SC", "Hiragino Sans", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+}
+
+::selection {
+  background: rgba(157, 184, 255, 0.28);
+  color: #fff;
+}
+
+#gl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+#gl:active {
+  cursor: grabbing;
+}
+
+/* ---------- HUD chrome ---------- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+#brand,
+#stats,
+#caption,
+#controls,
+#form-nav {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+  will-change: opacity, transform;
+}
+
+body.ui-ready #brand,
+body.ui-ready #stats,
+body.ui-ready #caption,
+body.ui-ready #controls,
+body.ui-ready #form-nav {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+body.ui-ready.ui-stagger:not(.ui-hidden) #brand,
+body.ui-ready.ui-stagger:not(.ui-hidden) #stats,
+body.ui-ready.ui-stagger:not(.ui-hidden) #caption,
+body.ui-ready.ui-stagger:not(.ui-hidden) #controls,
+body.ui-ready.ui-stagger:not(.ui-hidden) #form-nav {
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+body.ui-hidden #brand,
+body.ui-hidden #stats,
+body.ui-hidden #caption,
+body.ui-hidden #controls,
+body.ui-hidden #form-nav {
+  opacity: 0;
+  transition-duration: 0.55s;
+}
+
+#brand {
+  top: 26px;
+  left: 30px;
+  padding: 15px 20px 14px;
+  transform: translateY(-8px);
+  --reveal-delay: 0.04s;
+}
+
+.brand-mark {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.46em;
+  line-height: 1;
+  color: #f4f6ff;
+  text-shadow: 0 0 26px rgba(157, 184, 255, 0.35);
+}
+
+.brand-sub {
+  margin-top: 9px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: var(--ink-dim);
+}
+
+#stats {
+  top: 26px;
+  right: 30px;
+  padding: 13px 18px 12px;
+  text-align: right;
+  min-width: 148px;
+  transform: translateY(-8px);
+  --reveal-delay: 0.13s;
+}
+
+.stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.stat-row-dim {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: #f4f6ff;
+}
+
+.stat-row-dim .stat-value {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.stat-unit {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--ink-dim);
+  width: 58px;
+  text-align: left;
+}
+
+#caption {
+  left: 32px;
+  bottom: 30px;
+  transform: translateY(10px);
+  --reveal-delay: 0.22s;
+}
+
+.caption-index {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--ink-faint);
+  margin-bottom: 9px;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.caption-name {
+  font-size: 25px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: #f2f5ff;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.35s ease, transform 0.35s var(--ease-out);
+}
+
+#caption.caption-swap .caption-index,
+#caption.caption-swap .caption-name {
+  opacity: 0;
+  transform: translateY(7px);
+}
+
+#controls {
+  right: 30px;
+  bottom: 30px;
+  padding: 14px 17px;
+  transform: translateY(10px);
+  --reveal-delay: 0.31s;
+}
+
+.control-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  line-height: 2.0;
+}
+
+.control-key {
+  color: rgba(238, 242, 255, 0.92);
+  font-weight: 600;
+}
+
+.control-label {
+  color: var(--ink-faint);
+  font-weight: 500;
+  text-align: right;
+}
+
+/* ---------- Form navigation ---------- */
+
+#form-nav {
+  right: 30px;
+  top: 50%;
+  transform: translate(8px, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  pointer-events: none;
+  padding: 16px 12px;
+  --reveal-delay: 0.40s;
+}
+
+body.ui-ready #form-nav {
+  transform: translate(0, -50%);
+}
+
+body.ui-ready:not(.ui-hidden) #form-nav {
+  pointer-events: auto;
+}
+
+.nav-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nav-dot::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(238, 242, 255, 0.34);
+  transition: transform 0.45s var(--ease-out), background 0.45s ease, box-shadow 0.45s ease;
+}
+
+.nav-dot:hover::before {
+  background: rgba(238, 242, 255, 0.85);
+  transform: scale(1.5);
+}
+
+.nav-dot.active::before {
+  background: #dfe8ff;
+  transform: scale(1.9);
+  box-shadow: 0 0 12px rgba(157, 184, 255, 0.9), 0 0 30px rgba(157, 184, 255, 0.45);
+}
+
+.nav-dot::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(157, 184, 255, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-dot.active::after {
+  animation: nav-pulse 2.6s ease-out infinite;
+}
+
+@keyframes nav-pulse {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.nav-dot:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.nav-dot .nav-tip {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translate(6px, -50%);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(238, 242, 255, 0.85);
+  background: var(--glass-strong);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 7px 11px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s var(--ease-out);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.nav-dot:hover .nav-tip,
+.nav-dot:focus-visible .nav-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* ---------- Text entry overlay ---------- */
+
+#text-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 3, 7, 0.5);
+  backdrop-filter: blur(9px) saturate(120%);
+  -webkit-backdrop-filter: blur(9px) saturate(120%);
+  animation: overlay-in 0.35s var(--ease-out) both;
+}
+
+#text-overlay[hidden] {
+  display: none;
+}
+
+.text-card {
+  width: min(440px, 100%);
+  padding: 30px 32px 26px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  animation: text-card-in 0.45s var(--ease-out) both;
+}
+
+.text-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.36em;
+  color: var(--ink-faint);
+  margin-bottom: 18px;
+}
+
+#text-input {
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0;
+  padding: 6px 0 13px;
+  color: #f4f6ff;
+  font: inherit;
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  outline: none;
+  caret-color: var(--accent);
+  transition: border-color 0.3s ease;
+}
+
+#text-input:focus {
+  border-bottom-color: rgba(157, 184, 255, 0.8);
+}
+
+#text-input:focus-visible {
+  outline: 2px solid rgba(157, 184, 255, 0.7);
+  outline-offset: 6px;
+  border-radius: 3px;
+}
+
+#text-input::placeholder {
+  color: rgba(238, 242, 255, 0.24);
+}
+
+.text-hint {
+  margin-top: 16px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  color: var(--ink-faint);
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes text-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- Toast ---------- */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  z-index: 40;
+  transform: translate(-50%, 8px);
+  padding: 10px 17px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(238, 242, 255, 0.85);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s var(--ease-out);
+}
+
+#toast.toast-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Intro overlay ---------- */
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  pointer-events: none;
+  transition: opacity 1s var(--ease-out), visibility 1s;
+}
+
+/* The veil starts as the old opaque backdrop, then clears early so the
+   live camera dolly and galaxy condensation are the cold open. It is a
+   positioned pseudo-element, so without explicit stacking it would paint
+   above the non-positioned wordmark; keep it at the bottom of #intro's
+   stacking context and lift .intro-inner above it. */
+#intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse at 50% 46%, #070a14 0%, #030407 62%, #020306 100%);
+  animation: intro-veil 1.9s var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+#intro.intro-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  transform: translateY(-2%);
+  transition: opacity 0.45s ease, transform 0.6s var(--ease-out);
+}
+
+#intro.intro-done .intro-inner {
+  opacity: 0;
+  transform: translateY(-3%) scale(0.985);
+}
+
+.intro-title {
+  font-size: clamp(28px, 4.4vw, 54px);
+  font-weight: 300;
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+  color: #f5f7ff;
+  text-shadow: 0 2px 34px rgba(0, 0, 0, 0.85), 0 0 60px rgba(157, 184, 255, 0.35);
+  animation: intro-reveal 2.6s var(--ease-out) both;
+}
+
+.intro-rule {
+  width: min(300px, 52vw);
+  height: 1px;
+  margin: 30px auto 0;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  border-radius: 1px;
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+
+#intro-bar-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(157, 184, 255, 0.15), #cfe0ff 60%, #fff);
+  box-shadow: 0 0 14px rgba(157, 184, 255, 0.8);
+  transition: transform 0.12s linear;
+}
+
+.intro-sub {
+  margin-top: 20px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--ink-faint);
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.9);
+  animation: intro-sub-reveal 2.2s 0.5s var(--ease-out) both;
+}
+
+@keyframes intro-veil {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-reveal {
+  0% {
+    opacity: 0;
+    letter-spacing: 1.05em;
+    text-indent: 1.05em;
+    filter: blur(6px);
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.62em;
+    text-indent: 0.62em;
+    filter: blur(0);
+  }
+}
+
+@keyframes intro-sub-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Fallback overlay ---------- */
+
+#fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 40%, #0a0d18 0%, #04050a 70%, #020306 100%);
+}
+
+#fallback[hidden] {
+  display: none;
+}
+
+.fallback-card {
+  max-width: 460px;
+  width: 100%;
+  padding: 38px 40px 34px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+
+.fallback-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  color: var(--ink-faint);
+  margin-bottom: 22px;
+}
+
+.fallback-card h1 {
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: #f4f6ff;
+  margin-bottom: 14px;
+}
+
+.fallback-card p {
+  font-size: 13.5px;
+  line-height: 1.75;
+  font-weight: 400;
+  color: var(--ink-dim);
+}
+
+.fallback-card .fallback-detail {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+#fallback-reload {
+  margin-top: 26px;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef2ff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  padding: 12px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s var(--ease-out);
+}
+
+#fallback-reload:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+#fallback-reload:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Responsive + motion ---------- */
+
+@media (max-width: 720px) {
+  #brand {
+    top: 18px;
+    left: 18px;
+    padding: 12px 15px 11px;
+  }
+
+  #stats {
+    top: 18px;
+    right: 18px;
+    min-width: 0;
+    padding: 11px 14px;
+  }
+
+  #controls {
+    display: none;
+  }
+
+  #caption {
+    left: 20px;
+    bottom: 22px;
+  }
+
+  .caption-name {
+    font-size: 20px;
+  }
+
+  #form-nav {
+    right: 14px;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 721px) {
+  /* Keep the right-side form nav clear of the controls on 720p-class
+     presentation displays. */
+  #controls {
+    bottom: 22px;
+    padding: 10px 14px;
+  }
+
+  .control-line {
+    font-size: 9px;
+    line-height: 1.75;
+    gap: 12px;
+  }
+
+  #form-nav {
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .nav-dot {
+    width: 16px;
+    height: 16px;
+  }
+
+  #caption {
+    bottom: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #brand,
+  #stats,
+  #caption,
+  #controls,
+  #form-nav,
+  .caption-index,
+  .caption-name,
+  #intro,
+  .intro-inner,
+  #intro-bar-fill,
+  #toast,
+  .nav-dot::before,
+  .nav-dot .nav-tip,
+  #text-input,
+  #fallback-reload {
+    transition-duration: 0.2s;
+  }
+
+  body.ui-ready.ui-stagger:not(.ui-hidden) #brand,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #stats,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #caption,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #controls,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #form-nav {
+    transition-delay: 0s;
+  }
+
+  .intro-title,
+  .intro-sub {
+    animation-duration: 0.6s;
+  }
+
+  #intro::before {
+    animation-duration: 0.4s;
+  }
+
+  .nav-dot.active::after {
+    animation: none;
+  }
+
+  #text-overlay,
+  .text-card {
+    animation-duration: 0.2s;
+  }
+}

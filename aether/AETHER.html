@@ -1,0 +1,4172 @@
+<!DOCTYPE html>
+<!--
+  AETHER - a GPU particle universe (standalone single-file build)
+  Open: double-click this file or open it in a browser with WebGL2.
+        No install, no build, no network.
+  Controls:
+    Drag = orbit   Wheel = zoom   Click = shockwave
+    Space / Right arrow = next form   Left arrow = previous form
+    1-7 = jump to form   C = palette   T = custom text
+    B = Crisp Mode   Q = particle count   P = PNG snapshot
+    H = hide UI   F = fullscreen
+  Generated from index.html, css/style.css and js/*.js; edit those sources.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>AETHER · a GPU particle universe</title>
+<style>
+/* ===== css/style.css ===== */
+/* AETHER - interface layer
+   Premium dark HUD. All chrome is non-interactive except the form nav.
+   Idle fade is driven by body.ui-hidden; intro gating by body.ui-ready. */
+
+:root {
+  --ink: #eef2ff;
+  --ink-dim: rgba(238, 242, 255, 0.74);
+  --ink-faint: rgba(238, 242, 255, 0.60);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --glass: rgba(14, 17, 28, 0.42);
+  --glass-strong: rgba(12, 15, 26, 0.62);
+  --accent: #9db8ff;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #030407;
+  color: var(--ink);
+  font-family: "Inter", "Helvetica Neue", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", "PingFang SC", "Hiragino Sans", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+}
+
+::selection {
+  background: rgba(157, 184, 255, 0.28);
+  color: #fff;
+}
+
+#gl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+#gl:active {
+  cursor: grabbing;
+}
+
+/* ---------- HUD chrome ---------- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+#brand,
+#stats,
+#caption,
+#controls,
+#form-nav {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+  will-change: opacity, transform;
+}
+
+body.ui-ready #brand,
+body.ui-ready #stats,
+body.ui-ready #caption,
+body.ui-ready #controls,
+body.ui-ready #form-nav {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+body.ui-ready.ui-stagger:not(.ui-hidden) #brand,
+body.ui-ready.ui-stagger:not(.ui-hidden) #stats,
+body.ui-ready.ui-stagger:not(.ui-hidden) #caption,
+body.ui-ready.ui-stagger:not(.ui-hidden) #controls,
+body.ui-ready.ui-stagger:not(.ui-hidden) #form-nav {
+  transition-delay: var(--reveal-delay, 0s);
+}
+
+body.ui-hidden #brand,
+body.ui-hidden #stats,
+body.ui-hidden #caption,
+body.ui-hidden #controls,
+body.ui-hidden #form-nav {
+  opacity: 0;
+  transition-duration: 0.55s;
+}
+
+#brand {
+  top: 26px;
+  left: 30px;
+  padding: 15px 20px 14px;
+  transform: translateY(-8px);
+  --reveal-delay: 0.04s;
+}
+
+.brand-mark {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.46em;
+  line-height: 1;
+  color: #f4f6ff;
+  text-shadow: 0 0 26px rgba(157, 184, 255, 0.35);
+}
+
+.brand-sub {
+  margin-top: 9px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: var(--ink-dim);
+}
+
+#stats {
+  top: 26px;
+  right: 30px;
+  padding: 13px 18px 12px;
+  text-align: right;
+  min-width: 148px;
+  transform: translateY(-8px);
+  --reveal-delay: 0.13s;
+}
+
+.stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.stat-row-dim {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: #f4f6ff;
+}
+
+.stat-row-dim .stat-value {
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.stat-unit {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--ink-dim);
+  width: 58px;
+  text-align: left;
+}
+
+#caption {
+  left: 32px;
+  bottom: 30px;
+  transform: translateY(10px);
+  --reveal-delay: 0.22s;
+}
+
+.caption-index {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--ink-faint);
+  margin-bottom: 9px;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.caption-name {
+  font-size: 25px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  color: #f2f5ff;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.35s ease, transform 0.35s var(--ease-out);
+}
+
+#caption.caption-swap .caption-index,
+#caption.caption-swap .caption-name {
+  opacity: 0;
+  transform: translateY(7px);
+}
+
+#controls {
+  right: 30px;
+  bottom: 30px;
+  padding: 14px 17px;
+  transform: translateY(10px);
+  --reveal-delay: 0.31s;
+}
+
+.control-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  line-height: 2.0;
+}
+
+.control-key {
+  color: rgba(238, 242, 255, 0.92);
+  font-weight: 600;
+}
+
+.control-label {
+  color: var(--ink-faint);
+  font-weight: 500;
+  text-align: right;
+}
+
+/* ---------- Form navigation ---------- */
+
+#form-nav {
+  right: 30px;
+  top: 50%;
+  transform: translate(8px, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  pointer-events: none;
+  padding: 16px 12px;
+  --reveal-delay: 0.40s;
+}
+
+body.ui-ready #form-nav {
+  transform: translate(0, -50%);
+}
+
+body.ui-ready:not(.ui-hidden) #form-nav {
+  pointer-events: auto;
+}
+
+.nav-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nav-dot::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(238, 242, 255, 0.34);
+  transition: transform 0.45s var(--ease-out), background 0.45s ease, box-shadow 0.45s ease;
+}
+
+.nav-dot:hover::before {
+  background: rgba(238, 242, 255, 0.85);
+  transform: scale(1.5);
+}
+
+.nav-dot.active::before {
+  background: #dfe8ff;
+  transform: scale(1.9);
+  box-shadow: 0 0 12px rgba(157, 184, 255, 0.9), 0 0 30px rgba(157, 184, 255, 0.45);
+}
+
+.nav-dot::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(157, 184, 255, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-dot.active::after {
+  animation: nav-pulse 2.6s ease-out infinite;
+}
+
+@keyframes nav-pulse {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.nav-dot:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.nav-dot .nav-tip {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translate(6px, -50%);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(238, 242, 255, 0.85);
+  background: var(--glass-strong);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 7px 11px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s var(--ease-out);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.nav-dot:hover .nav-tip,
+.nav-dot:focus-visible .nav-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* ---------- Text entry overlay ---------- */
+
+#text-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 3, 7, 0.5);
+  backdrop-filter: blur(9px) saturate(120%);
+  -webkit-backdrop-filter: blur(9px) saturate(120%);
+  animation: overlay-in 0.35s var(--ease-out) both;
+}
+
+#text-overlay[hidden] {
+  display: none;
+}
+
+.text-card {
+  width: min(440px, 100%);
+  padding: 30px 32px 26px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  animation: text-card-in 0.45s var(--ease-out) both;
+}
+
+.text-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.36em;
+  color: var(--ink-faint);
+  margin-bottom: 18px;
+}
+
+#text-input {
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0;
+  padding: 6px 0 13px;
+  color: #f4f6ff;
+  font: inherit;
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  outline: none;
+  caret-color: var(--accent);
+  transition: border-color 0.3s ease;
+}
+
+#text-input:focus {
+  border-bottom-color: rgba(157, 184, 255, 0.8);
+}
+
+#text-input:focus-visible {
+  outline: 2px solid rgba(157, 184, 255, 0.7);
+  outline-offset: 6px;
+  border-radius: 3px;
+}
+
+#text-input::placeholder {
+  color: rgba(238, 242, 255, 0.24);
+}
+
+.text-hint {
+  margin-top: 16px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  color: var(--ink-faint);
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes text-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- Toast ---------- */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  z-index: 40;
+  transform: translate(-50%, 8px);
+  padding: 10px 17px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(238, 242, 255, 0.85);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s var(--ease-out);
+}
+
+#toast.toast-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Intro overlay ---------- */
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  pointer-events: none;
+  transition: opacity 1s var(--ease-out), visibility 1s;
+}
+
+/* The veil starts as the old opaque backdrop, then clears early so the
+   live camera dolly and galaxy condensation are the cold open. It is a
+   positioned pseudo-element, so without explicit stacking it would paint
+   above the non-positioned wordmark; keep it at the bottom of #intro's
+   stacking context and lift .intro-inner above it. */
+#intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse at 50% 46%, #070a14 0%, #030407 62%, #020306 100%);
+  animation: intro-veil 1.9s var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+#intro.intro-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  transform: translateY(-2%);
+  transition: opacity 0.45s ease, transform 0.6s var(--ease-out);
+}
+
+#intro.intro-done .intro-inner {
+  opacity: 0;
+  transform: translateY(-3%) scale(0.985);
+}
+
+.intro-title {
+  font-size: clamp(28px, 4.4vw, 54px);
+  font-weight: 300;
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+  color: #f5f7ff;
+  text-shadow: 0 2px 34px rgba(0, 0, 0, 0.85), 0 0 60px rgba(157, 184, 255, 0.35);
+  animation: intro-reveal 2.6s var(--ease-out) both;
+}
+
+.intro-rule {
+  width: min(300px, 52vw);
+  height: 1px;
+  margin: 30px auto 0;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  border-radius: 1px;
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+
+#intro-bar-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, rgba(157, 184, 255, 0.15), #cfe0ff 60%, #fff);
+  box-shadow: 0 0 14px rgba(157, 184, 255, 0.8);
+  transition: transform 0.12s linear;
+}
+
+.intro-sub {
+  margin-top: 20px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: var(--ink-faint);
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.9);
+  animation: intro-sub-reveal 2.2s 0.5s var(--ease-out) both;
+}
+
+@keyframes intro-veil {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-reveal {
+  0% {
+    opacity: 0;
+    letter-spacing: 1.05em;
+    text-indent: 1.05em;
+    filter: blur(6px);
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.62em;
+    text-indent: 0.62em;
+    filter: blur(0);
+  }
+}
+
+@keyframes intro-sub-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Fallback overlay ---------- */
+
+#fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 40%, #0a0d18 0%, #04050a 70%, #020306 100%);
+}
+
+#fallback[hidden] {
+  display: none;
+}
+
+.fallback-card {
+  max-width: 460px;
+  width: 100%;
+  padding: 38px 40px 34px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+
+.fallback-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  color: var(--ink-faint);
+  margin-bottom: 22px;
+}
+
+.fallback-card h1 {
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: #f4f6ff;
+  margin-bottom: 14px;
+}
+
+.fallback-card p {
+  font-size: 13.5px;
+  line-height: 1.75;
+  font-weight: 400;
+  color: var(--ink-dim);
+}
+
+.fallback-card .fallback-detail {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+#fallback-reload {
+  margin-top: 26px;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef2ff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  padding: 12px 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s var(--ease-out);
+}
+
+#fallback-reload:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+#fallback-reload:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Responsive + motion ---------- */
+
+@media (max-width: 720px) {
+  #brand {
+    top: 18px;
+    left: 18px;
+    padding: 12px 15px 11px;
+  }
+
+  #stats {
+    top: 18px;
+    right: 18px;
+    min-width: 0;
+    padding: 11px 14px;
+  }
+
+  #controls {
+    display: none;
+  }
+
+  #caption {
+    left: 20px;
+    bottom: 22px;
+  }
+
+  .caption-name {
+    font-size: 20px;
+  }
+
+  #form-nav {
+    right: 14px;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 721px) {
+  /* Keep the right-side form nav clear of the controls on 720p-class
+     presentation displays. */
+  #controls {
+    bottom: 22px;
+    padding: 10px 14px;
+  }
+
+  .control-line {
+    font-size: 9px;
+    line-height: 1.75;
+    gap: 12px;
+  }
+
+  #form-nav {
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .nav-dot {
+    width: 16px;
+    height: 16px;
+  }
+
+  #caption {
+    bottom: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #brand,
+  #stats,
+  #caption,
+  #controls,
+  #form-nav,
+  .caption-index,
+  .caption-name,
+  #intro,
+  .intro-inner,
+  #intro-bar-fill,
+  #toast,
+  .nav-dot::before,
+  .nav-dot .nav-tip,
+  #text-input,
+  #fallback-reload {
+    transition-duration: 0.2s;
+  }
+
+  body.ui-ready.ui-stagger:not(.ui-hidden) #brand,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #stats,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #caption,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #controls,
+  body.ui-ready.ui-stagger:not(.ui-hidden) #form-nav {
+    transition-delay: 0s;
+  }
+
+  .intro-title,
+  .intro-sub {
+    animation-duration: 0.6s;
+  }
+
+  #intro::before {
+    animation-duration: 0.4s;
+  }
+
+  .nav-dot.active::after {
+    animation: none;
+  }
+
+  #text-overlay,
+  .text-card {
+    animation-duration: 0.2s;
+  }
+}
+</style>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="An interactive GPU particle universe. Drag to orbit, scroll to zoom, click for a shockwave." aria-keyshortcuts="Space ArrowRight ArrowLeft KeyC KeyT KeyQ KeyP KeyB KeyH KeyF Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7" tabindex="-1"></canvas>
+
+<div id="hud" aria-hidden="false">
+  <header id="brand" class="hud-panel">
+    <div class="brand-mark">AETHER</div>
+    <div class="brand-sub">PARTICLE UNIVERSE</div>
+  </header>
+
+  <section id="stats" class="hud-panel" aria-label="Live statistics">
+    <div class="stat-row"><span id="fps" class="stat-value">0</span><span class="stat-unit">FPS</span></div>
+    <div class="stat-row stat-row-dim"><span id="particles" class="stat-value">0</span><span class="stat-unit">PARTICLES</span></div>
+  </section>
+
+  <section id="caption" aria-live="polite">
+    <div id="form-index" class="caption-index">FORM 01 / 07</div>
+    <div id="form-name" class="caption-name">Spiral Galaxy</div>
+  </section>
+
+  <section id="controls" class="hud-panel" aria-label="Controls">
+    <div class="control-line"><span class="control-key">DRAG</span><span class="control-label">ORBIT</span></div>
+    <div class="control-line"><span class="control-key">WHEEL</span><span class="control-label">ZOOM</span></div>
+    <div class="control-line"><span class="control-key">CLICK</span><span class="control-label">SHOCKWAVE</span></div>
+    <div class="control-line"><span class="control-key">SPACE / ← →</span><span class="control-label">FORM</span></div>
+    <div class="control-line"><span class="control-key">1-7</span><span class="control-label">JUMP</span></div>
+    <div class="control-line"><span class="control-key">C</span><span class="control-label">PALETTE</span></div>
+    <div class="control-line"><span class="control-key">T</span><span class="control-label">TEXT</span></div>
+    <div class="control-line"><span class="control-key">Q</span><span class="control-label">QUALITY</span></div>
+    <div class="control-line"><span class="control-key">P</span><span class="control-label">SNAPSHOT</span></div>
+    <div class="control-line"><span class="control-key">B</span><span class="control-label">CRISP MODE</span></div>
+    <div class="control-line"><span class="control-key">H</span><span class="control-label">HIDE UI</span></div>
+    <div class="control-line"><span class="control-key">F</span><span class="control-label">FULLSCREEN</span></div>
+  </section>
+
+  <nav id="form-nav" aria-label="Forms" inert></nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="text-overlay" role="dialog" aria-modal="true" aria-label="Particle typography" hidden>
+  <form id="text-form" class="text-card" autocomplete="off">
+    <label class="text-eyebrow" for="text-input">PARTICLE TYPOGRAPHY</label>
+    <input id="text-input" type="text" maxlength="24" placeholder="Type a word" spellcheck="false" autocapitalize="off" autocomplete="off">
+    <div class="text-hint">ENTER TO MORPH · ESC TO CANCEL</div>
+  </form>
+</div>
+
+<div id="intro" role="presentation">
+  <div class="intro-inner">
+    <div id="intro-title" class="intro-title">AETHER</div>
+    <div class="intro-rule"><div id="intro-bar-fill"></div></div>
+    <div id="intro-sub" class="intro-sub">A GPU PARTICLE UNIVERSE</div>
+  </div>
+</div>
+
+<div id="fallback" role="alertdialog" aria-modal="true" aria-labelledby="fallback-title" aria-describedby="fallback-message" hidden>
+  <div class="fallback-card">
+    <div class="fallback-eyebrow">AETHER</div>
+    <h1 id="fallback-title">WebGL2 required</h1>
+    <p id="fallback-message">This experience needs WebGL2 with floating-point render targets.</p>
+    <p id="fallback-detail" class="fallback-detail"></p>
+    <button id="fallback-reload" type="button">Reload</button>
+  </div>
+</div>
+
+<script>
+/* ===== js/glutils.js ===== */
+/* AETHER.GL - WebGL2 helpers, feature detection, shared GLSL noise.
+   Classic script. Attaches to window.AETHER. No imports. */
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  var GL = {};
+
+  /* ------------------------------------------------------------------ */
+  /* Shader compilation                                                  */
+  /* ------------------------------------------------------------------ */
+
+  function compileShader(gl, type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      var kind = type === gl.VERTEX_SHADER ? "vertex" : "fragment";
+      throw new Error("AETHER.GL: " + kind + " shader compile failed\n" + log + "\n--- source ---\n" + source);
+    }
+    return shader;
+  }
+
+  function linkProgram(gl, vsSource, fsSource) {
+    var vs = compileShader(gl, gl.VERTEX_SHADER, vsSource);
+    var fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource);
+    var program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      var log = gl.getProgramInfoLog(program);
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      throw new Error("AETHER.GL: program link failed\n" + log);
+    }
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return program;
+  }
+
+  /* Cache the named uniforms of a program once, at init time. */
+  function uniformMap(gl, program, names) {
+    var map = {};
+    for (var i = 0; i < names.length; i++) {
+      map[names[i]] = gl.getUniformLocation(program, names[i]);
+    }
+    return map;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Fullscreen triangle (gl_VertexID, no buffers)                       */
+  /* ------------------------------------------------------------------ */
+
+  var FULLSCREEN_VS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "out vec2 vUv;\n" +
+    "void main() {\n" +
+    "  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n" +
+    "  vUv = p;\n" +
+    "  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n" +
+    "}\n";
+
+  var COPY_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp sampler2D;\n" +
+    "in vec2 vUv;\n" +
+    "uniform sampler2D uTex;\n" +
+    "out vec4 outColor;\n" +
+    "void main() { outColor = texture(uTex, vUv); }\n";
+
+  var quadCache = new WeakMap();
+
+  function quad(gl) {
+    var entry = quadCache.get(gl);
+    if (!entry) {
+      entry = {
+        vao: gl.createVertexArray(),
+        copyProgram: linkProgram(gl, FULLSCREEN_VS, COPY_FS),
+        copyUniform: null
+      };
+      entry.copyUniform = gl.getUniformLocation(entry.copyProgram, "uTex");
+      quadCache.set(gl, entry);
+    }
+    return entry;
+  }
+
+  function bindQuad(gl) {
+    gl.bindVertexArray(quad(gl).vao);
+  }
+
+  function drawFullscreen(gl) {
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* Blit a texture to a framebuffer (null framebuffer = screen). */
+  function blit(gl, srcTex, dstFbo, width, height) {
+    var entry = quad(gl);
+    var prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
+    var prevFbo = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    var prevViewport = gl.getParameter(gl.VIEWPORT);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo || null);
+    gl.viewport(0, 0, width, height);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(entry.copyProgram);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, srcTex);
+    gl.uniform1i(entry.copyUniform, 0);
+    gl.bindVertexArray(entry.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
+    gl.useProgram(prevProgram);
+    gl.viewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Framebuffer objects                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function createFBO(gl, width, height, options) {
+    options = options || {};
+    var internalFormat = options.internalFormat || gl.RGBA16F;
+    var format = options.format || gl.RGBA;
+    var type = options.type || gl.HALF_FLOAT;
+    var filter = options.filter || gl.NEAREST;
+
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, null);
+
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+    var status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    if (status !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteTexture(tex);
+      gl.deleteFramebuffer(fbo);
+      throw new Error("AETHER.GL: framebuffer incomplete (0x" + status.toString(16) + ")");
+    }
+
+    return {
+      tex: tex,
+      fbo: fbo,
+      width: width,
+      height: height,
+      attach: function (unit) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        return unit;
+      },
+      dispose: function () {
+        gl.deleteTexture(tex);
+        gl.deleteFramebuffer(fbo);
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Feature detection                                                   */
+  /* ------------------------------------------------------------------ */
+
+  function createContext(canvas, options) {
+    options = options || {};
+    var gl = null;
+    try {
+      gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance",
+        /* Same-tick snapshot capture does not need a preserved buffer, and
+           leaving it on costs a full-frame copy every composited frame. */
+        preserveDrawingBuffer: options.preserveDrawingBuffer === true
+      });
+    } catch (e) {
+      gl = null;
+    }
+    return gl;
+  }
+
+  function testColorTarget(gl, internalFormat, type) {
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, gl.RGBA, type, null);
+    var fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    var ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.deleteTexture(tex);
+    gl.deleteFramebuffer(fbo);
+    return ok;
+  }
+
+  /*
+   * supports(gl) -> caps object.
+   * Verifies WebGL2 and float color targets. Particle state requires
+   * RGBA32F: half-float positions quantize slow motion into visible steps.
+   * HDR rendering uses RGBA16F. Never throws. caps.ok === false means the
+   * app must show the fallback.
+   */
+  function supports(gl) {
+    var caps = {
+      ok: false,
+      webgl2: false,
+      extColorBufferFloat: false,
+      extColorBufferHalfFloat: false,
+      rgba32f: false,
+      rgba16f: false,
+      floatLinear: false,
+      halfFloatLinear: false,
+      sim: null,
+      hdr: null,
+      reason: ""
+    };
+
+    if (!gl) {
+      caps.reason = "webgl2";
+      return caps;
+    }
+    caps.webgl2 = true;
+
+    caps.extColorBufferFloat = !!gl.getExtension("EXT_color_buffer_float");
+    caps.extColorBufferHalfFloat = !!gl.getExtension("EXT_color_buffer_half_float");
+    caps.floatLinear = !!gl.getExtension("OES_texture_float_linear");
+    caps.halfFloatLinear = !!gl.getExtension("OES_texture_half_float_linear");
+
+    if (!caps.extColorBufferFloat && !caps.extColorBufferHalfFloat) {
+      caps.reason = "float-buffer";
+      return caps;
+    }
+
+    if (caps.extColorBufferFloat) {
+      caps.rgba32f = testColorTarget(gl, gl.RGBA32F, gl.FLOAT);
+    }
+    caps.rgba16f = testColorTarget(gl, gl.RGBA16F, gl.HALF_FLOAT);
+
+    if (!caps.rgba32f) {
+      caps.reason = "rgba32f";
+      return caps;
+    }
+    if (!caps.rgba16f) {
+      caps.reason = "float-buffer";
+      return caps;
+    }
+
+    caps.sim = { internalFormat: gl.RGBA32F, type: gl.FLOAT };
+    /* Linear filtering of RGBA16F is core in WebGL2.
+       OES_texture_half_float_linear is a WebGL1 extension and is null here;
+       halfFloatLinear is kept for diagnostics only. */
+    caps.hdr = {
+      internalFormat: gl.RGBA16F,
+      type: gl.HALF_FLOAT,
+      filter: gl.LINEAR
+    };
+    caps.ok = true;
+    return caps;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Shared GLSL: Ashima 3D simplex noise + curl noise                   */
+  /* ------------------------------------------------------------------ */
+
+  var noiseGLSL = [
+    "/* Simplex noise (C) 2011 Ashima Arts (Ian McEwan), MIT License. */",
+    "vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }",
+    "vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }",
+    "vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }",
+    "vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }",
+    "float snoise(vec3 v) {",
+    "  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);",
+    "  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);",
+    "  vec3 i = floor(v + dot(v, C.yyy));",
+    "  vec3 x0 = v - i + dot(i, C.xxx);",
+    "  vec3 g = step(x0.yzx, x0.xyz);",
+    "  vec3 l = 1.0 - g;",
+    "  vec3 i1 = min(g.xyz, l.zxy);",
+    "  vec3 i2 = max(g.xyz, l.zxy);",
+    "  vec3 x1 = x0 - i1 + C.xxx;",
+    "  vec3 x2 = x0 - i2 + C.yyy;",
+    "  vec3 x3 = x0 - D.yyy;",
+    "  i = mod289(i);",
+    "  vec4 p = permute(permute(permute(",
+    "      i.z + vec4(0.0, i1.z, i2.z, 1.0))",
+    "      + i.y + vec4(0.0, i1.y, i2.y, 1.0))",
+    "      + i.x + vec4(0.0, i1.x, i2.x, 1.0));",
+    "  float n_ = 0.142857142857; // 1.0 / 7.0",
+    "  vec3 ns = n_ * D.wyz - D.xzx;",
+    "  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);",
+    "  vec4 x_ = floor(j * ns.z);",
+    "  vec4 y_ = floor(j - 7.0 * x_);",
+    "  vec4 x = x_ * ns.x + ns.yyyy;",
+    "  vec4 y = y_ * ns.x + ns.yyyy;",
+    "  vec4 h = 1.0 - abs(x) - abs(y);",
+    "  vec4 b0 = vec4(x.xy, y.xy);",
+    "  vec4 b1 = vec4(x.zw, y.zw);",
+    "  vec4 s0 = floor(b0) * 2.0 + 1.0;",
+    "  vec4 s1 = floor(b1) * 2.0 + 1.0;",
+    "  vec4 sh = -step(h, vec4(0.0));",
+    "  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;",
+    "  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;",
+    "  vec3 p0 = vec3(a0.xy, h.x);",
+    "  vec3 p1 = vec3(a0.zw, h.y);",
+    "  vec3 p2 = vec3(a1.xy, h.z);",
+    "  vec3 p3 = vec3(a1.zw, h.w);",
+    "  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));",
+    "  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;",
+    "  vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);",
+    "  m = m * m;",
+    "  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));",
+    "}",
+    "",
+    "/* Divergence-free curl of a 3-component simplex potential.",
+    "   Forward differences: 12 noise taps per evaluation. */",
+    "vec3 aetherPotential(vec3 p) {",
+    "  return vec3(",
+    "    snoise(p),",
+    "    snoise(p + vec3(19.1, 7.7, 3.4)),",
+    "    snoise(p + vec3(-5.3, 13.7, 9.2))",
+    "  );",
+    "}",
+    "vec3 curlNoise(vec3 p) {",
+    "  const float e = 0.12;",
+    "  vec3 p0 = aetherPotential(p);",
+    "  vec3 dx = (aetherPotential(p + vec3(e, 0.0, 0.0)) - p0) / e;",
+    "  vec3 dy = (aetherPotential(p + vec3(0.0, e, 0.0)) - p0) / e;",
+    "  vec3 dz = (aetherPotential(p + vec3(0.0, 0.0, e)) - p0) / e;",
+    "  vec3 c = vec3(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x);",
+    "  return c * inversesqrt(max(dot(c, c), 1e-8));",
+    "}"
+  ].join("\n");
+
+  GL.compileShader = compileShader;
+  GL.linkProgram = linkProgram;
+  GL.uniformMap = uniformMap;
+  GL.createFBO = createFBO;
+  GL.createContext = createContext;
+  GL.supports = supports;
+  GL.bindQuad = bindQuad;
+  GL.drawFullscreen = drawFullscreen;
+  GL.blit = blit;
+  GL.FULLSCREEN_VS = FULLSCREEN_VS;
+  GL.noiseGLSL = noiseGLSL;
+
+  AETHER.GL = GL;
+})();
+</script>
+<script>
+/* ===== js/camera.js ===== */
+/* AETHER.Camera - damped spherical orbit camera with local mat4 math.
+   Classic script. Attaches to window.AETHER. No libraries. */
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  var WORLD_UP = [0, 1, 0];
+
+  function clamp(x, lo, hi) {
+    return x < lo ? lo : x > hi ? hi : x;
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  /* Critically damped spring toward a goal (Game Programming Gems 4). */
+  function smoothDamp(current, target, vel, smoothTime, dt) {
+    var omega = 2 / Math.max(0.0001, smoothTime);
+    var x = omega * dt;
+    var exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    var change = current - target;
+    var temp = (vel.v + omega * change) * dt;
+    vel.v = (vel.v - omega * temp) * exp;
+    return target + (change + temp) * exp;
+  }
+
+  function perspective(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2);
+    out[0] = f / aspect;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = 0;
+    out[5] = f;
+    out[6] = 0;
+    out[7] = 0;
+    out[8] = 0;
+    out[9] = 0;
+    out[10] = (far + near) / (near - far);
+    out[11] = -1;
+    out[12] = 0;
+    out[13] = 0;
+    out[14] = (2 * far * near) / (near - far);
+    out[15] = 0;
+    return out;
+  }
+
+  function lookAt(out, eye, center, up) {
+    var zx = eye[0] - center[0];
+    var zy = eye[1] - center[1];
+    var zz = eye[2] - center[2];
+    var len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len;
+    zy /= len;
+    zz /= len;
+
+    var xx = up[1] * zz - up[2] * zy;
+    var xy = up[2] * zx - up[0] * zz;
+    var xz = up[0] * zy - up[1] * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len;
+    xy /= len;
+    xz /= len;
+
+    var yx = zy * xz - zz * xy;
+    var yy = zz * xx - zx * xz;
+    var yz = zx * xy - zy * xx;
+
+    out[0] = xx;
+    out[1] = yx;
+    out[2] = zx;
+    out[3] = 0;
+    out[4] = xy;
+    out[5] = yy;
+    out[6] = zy;
+    out[7] = 0;
+    out[8] = xz;
+    out[9] = yz;
+    out[10] = zz;
+    out[11] = 0;
+    out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+    out[15] = 1;
+    return out;
+  }
+
+  function Camera(canvas, options) {
+    options = options || {};
+    this.canvas = canvas;
+    this.fov = ((options.fov || 50) * Math.PI) / 180;
+    this.near = 0.1;
+    this.far = 240;
+
+    this.homeDistance = options.distance || 12.5;
+    this.yaw = options.yaw !== undefined ? options.yaw : 0.6;
+    this.pitch = options.pitch !== undefined ? options.pitch : 0.42;
+    this.distance = this.homeDistance;
+
+    this.yawGoal = this.yaw;
+    this.pitchGoal = this.pitch;
+    this.distanceGoal = this.distance;
+
+    this.minDistance = 4.5;
+    this.maxDistance = 60;
+    this.minPitch = -1.45;
+    this.maxPitch = 1.45;
+
+    this.autoOrbitDelay = 4.0;
+    this.autoOrbitSpeed = 0.05;
+    this.reducedMotion = false;
+    this.lastInteraction = performance.now() / 1000;
+
+    this.dragging = false;
+    this.pointer = { x: 0, y: 0, nx: 0, ny: 0, inside: false, down: false };
+    this.parallax = { x: 0, y: 0 };
+
+    this.onActivity = null;
+
+    this._vel = {
+      yaw: { v: 0 },
+      pitch: { v: 0 },
+      distance: { v: 0 }
+    };
+
+    this._dolly = null;
+    this._aspect = 1;
+    this._width = 1;
+    this._height = 1;
+
+    this.proj = new Float32Array(16);
+    this.view = new Float32Array(16);
+    this.position = new Float32Array(3);
+    this.forward = new Float32Array(3);
+    this.right = new Float32Array(3);
+    this.up = new Float32Array(3);
+    this.viewTarget = new Float32Array(3);
+
+    this._bindEvents();
+    this._updateMatrices();
+  }
+
+  Camera.prototype._now = function () {
+    return performance.now() / 1000;
+  };
+
+  Camera.prototype._activity = function () {
+    this.lastInteraction = this._now();
+    if (this.onActivity) this.onActivity();
+  };
+
+  Camera.prototype._bindEvents = function () {
+    var self = this;
+    var canvas = this.canvas;
+
+    canvas.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      self.dragging = true;
+      self.pointer.down = true;
+      self._downX = e.clientX;
+      self._downY = e.clientY;
+      self._lastX = e.clientX;
+      self._lastY = e.clientY;
+      self._downTime = self._now();
+      self._moved = 0;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (err) { /* capture is best-effort */ }
+      self._activity();
+    });
+
+    canvas.addEventListener("pointermove", function (e) {
+      var rect = canvas.getBoundingClientRect();
+      self.pointer.x = e.clientX;
+      self.pointer.y = e.clientY;
+      self.pointer.nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      self.pointer.ny = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+      self.pointer.inside = true;
+
+      if (self.dragging) {
+        var dx = e.clientX - self._lastX;
+        var dy = e.clientY - self._lastY;
+        self._lastX = e.clientX;
+        self._lastY = e.clientY;
+        self._moved += Math.abs(dx) + Math.abs(dy);
+        self.yawGoal -= dx * 0.005;
+        self.pitchGoal = clamp(self.pitchGoal + dy * 0.005, self.minPitch, self.maxPitch);
+      }
+      self._activity();
+    });
+
+    function endDrag(e) {
+      if (!self.dragging) return;
+      self.dragging = false;
+      self.pointer.down = false;
+      try {
+        if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      } catch (err) { /* best-effort */ }
+
+      var duration = self._now() - self._downTime;
+      if (self._moved < 7 && duration < 0.7) {
+        canvas.dispatchEvent(new CustomEvent("aether:tap", {
+          detail: {
+            nx: self.pointer.nx,
+            ny: self.pointer.ny,
+            clientX: e.clientX,
+            clientY: e.clientY
+          }
+        }));
+      }
+      self._activity();
+    }
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", function () {
+      self.dragging = false;
+      self.pointer.down = false;
+    });
+    canvas.addEventListener("pointerleave", function () {
+      self.pointer.inside = false;
+    });
+    window.addEventListener("blur", function () {
+      self.dragging = false;
+      self.pointer.down = false;
+      self.pointer.inside = false;
+    });
+    canvas.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+    });
+
+    canvas.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 16;
+      else if (e.deltaMode === 2) delta *= 400;
+      /* Wheel is a user takeover: drop any dolly and zoom from where the
+         camera is now. This listener runs before the window-level intro
+         skip, so the skip finds no dolly to finish over the user's zoom. */
+      self._dolly = null;
+      self._vel.distance.v = 0;
+      self.distanceGoal = clamp(
+        self.distance * Math.exp(delta * 0.0011),
+        self.minDistance,
+        self.maxDistance
+      );
+      self._activity();
+    }, { passive: false });
+  };
+
+  Camera.prototype.dolly = function (from, to, duration, ease) {
+    this.distance = from;
+    this.distanceGoal = from;
+    this._vel.distance.v = 0;
+    this._dolly = {
+      from: from,
+      to: to,
+      duration: Math.max(0.01, duration),
+      start: this._now(),
+      elapsed: 0,
+      ease: ease || easeOutCubic
+    };
+    return this._dolly.start;
+  };
+
+  /* Finish the current dolly. With a positive duration, ease from the
+     current distance to the dolly target instead of snapping; used by the
+     deliberate intro skip. With no duration, land exactly on the target. */
+  Camera.prototype.finishDolly = function (duration) {
+    var d = this._dolly;
+    if (!d) return;
+    if (duration > 0) {
+      this._dolly = {
+        from: this.distance,
+        to: d.to,
+        duration: duration,
+        start: this._now(),
+        elapsed: 0,
+        ease: easeOutCubic
+      };
+      this.distanceGoal = this.distance;
+      this._vel.distance.v = 0;
+      return;
+    }
+    this.distance = d.to;
+    this.distanceGoal = d.to;
+    this._vel.distance.v = 0;
+    this._dolly = null;
+  };
+
+  /* Retarget an active dolly so framing changes are not overwritten by it.
+     The remaining leg is rebased from the current distance and keeps the
+     original end time, so there is no jump and the intro stays in sync.
+     Returns false when no dolly is active. */
+  Camera.prototype.setDollyTarget = function (distance) {
+    var d = this._dolly;
+    if (!d) return false;
+    var now = this._now();
+    var remaining = d.start + d.duration - now;
+    if (remaining <= 0.01) {
+      /* Effectively finished: hand the new target to the spring. */
+      this._dolly = null;
+      return false;
+    }
+    d.to = clamp(distance, this.minDistance, this.maxDistance);
+    d.from = this.distance;
+    d.start = now;
+    d.duration = remaining;
+    d.elapsed = 0;
+    return true;
+  };
+
+  Camera.prototype.isDollying = function () {
+    return !!this._dolly;
+  };
+
+  Camera.prototype.resize = function (width, height) {
+    this._width = Math.max(1, width);
+    this._height = Math.max(1, height);
+    this._aspect = this._width / this._height;
+  };
+
+  Camera.prototype.update = function (dt, now) {
+    dt = Math.min(Math.max(dt, 0), 0.1);
+
+    if (this._dolly) {
+      var d = this._dolly;
+      /* The dolly is driven by the same wall clock as the intro timeline,
+         not the clamped simulation dt, so low frame rates cannot make the
+         camera and intro diverge. */
+      var clock = now !== undefined ? now : this._now();
+      d.elapsed = clock - d.start;
+      var t = clamp(d.elapsed / d.duration, 0, 1);
+      var value = d.from + (d.to - d.from) * d.ease(t);
+      this.distance = value;
+      this.distanceGoal = value;
+      this._vel.distance.v = 0;
+      if (t >= 1) {
+        this.distance = d.to;
+        this.distanceGoal = d.to;
+        this._dolly = null;
+      }
+    }
+
+    var idleFor = this._now() - this.lastInteraction;
+    if (!this.reducedMotion && !this.dragging && !this._dolly && idleFor > this.autoOrbitDelay) {
+      this.yawGoal += this.autoOrbitSpeed * dt;
+    }
+
+    var px = 0;
+    var py = 0;
+    if (this.pointer.inside && !this.dragging) {
+      px = this.pointer.nx;
+      py = this.pointer.ny;
+    }
+    var ease = 1 - Math.exp(-dt * 4.5);
+    this.parallax.x += (px - this.parallax.x) * ease;
+    this.parallax.y += (py - this.parallax.y) * ease;
+
+    this.yaw = smoothDamp(this.yaw, this.yawGoal, this._vel.yaw, 0.24, dt);
+    this.pitch = smoothDamp(this.pitch, this.pitchGoal, this._vel.pitch, 0.24, dt);
+    this.distance = smoothDamp(this.distance, this.distanceGoal, this._vel.distance, 0.3, dt);
+    this.distance = clamp(this.distance, this.minDistance * 0.8, this.maxDistance * 1.2);
+
+    this._updateMatrices();
+  };
+
+  Camera.prototype._updateMatrices = function () {
+    var cp = Math.cos(this.pitch);
+    var eye = this.position;
+    eye[0] = Math.sin(this.yaw) * cp * this.distance;
+    eye[1] = Math.sin(this.pitch) * this.distance;
+    eye[2] = Math.cos(this.yaw) * cp * this.distance;
+
+    var f = this.forward;
+    var fl = Math.hypot(eye[0], eye[1], eye[2]) || 1;
+    f[0] = -eye[0] / fl;
+    f[1] = -eye[1] / fl;
+    f[2] = -eye[2] / fl;
+
+    var r = this.right;
+    r[0] = Math.cos(this.yaw);
+    r[1] = 0;
+    r[2] = -Math.sin(this.yaw);
+
+    var u = this.up;
+    u[0] = r[1] * f[2] - r[2] * f[1];
+    u[1] = r[2] * f[0] - r[0] * f[2];
+    u[2] = r[0] * f[1] - r[1] * f[0];
+
+    var parallaxScale = this.distance * 0.028;
+    var vt = this.viewTarget;
+    vt[0] = r[0] * this.parallax.x * parallaxScale + u[0] * this.parallax.y * parallaxScale * 0.7;
+    vt[1] = r[1] * this.parallax.x * parallaxScale + u[1] * this.parallax.y * parallaxScale * 0.7;
+    vt[2] = r[2] * this.parallax.x * parallaxScale + u[2] * this.parallax.y * parallaxScale * 0.7;
+
+    lookAt(this.view, eye, vt, WORLD_UP);
+    perspective(this.proj, this.fov, this._aspect, this.near, this.far);
+  };
+
+  /* World point on the plane through the orbit target at the given depth.
+     Pass an optional 3-element array as `out` to avoid allocations. */
+  Camera.prototype.screenToWorld = function (nx, ny, depth, out) {
+    var d = depth !== undefined ? depth : this.distance;
+    var tanHalf = Math.tan(this.fov / 2);
+    var sx = nx * tanHalf * this._aspect * d;
+    var sy = ny * tanHalf * d;
+    var r = this.right;
+    var u = this.up;
+    var vt = this.viewTarget;
+    var result = out || [0, 0, 0];
+    result[0] = vt[0] + r[0] * sx + u[0] * sy;
+    result[1] = vt[1] + r[1] * sx + u[1] * sy;
+    result[2] = vt[2] + r[2] * sx + u[2] * sy;
+    return result;
+  };
+
+  Camera.prototype.dispose = function () {
+    /* Listeners live on the canvas; page lifetime matches the camera. */
+  };
+
+  AETHER.Camera = Camera;
+  AETHER.Camera.easeOutCubic = easeOutCubic;
+})();
+</script>
+<script>
+/* ===== js/forms.js ===== */
+/* AETHER.Forms - registry of mathematical particle forms.
+   Classic script. Attaches to window.AETHER.
+
+   Registry contract:
+     AETHER.Forms.register({
+       id: "galaxy",
+       name: "Spiral Galaxy",
+       preset: { spring, damping, flow, pointSize, exposure, emission, distance },
+       generate: function (gl, size) { ... }
+     });
+
+   generate(gl, size) returns the particle target as one of:
+     - WebGLTexture (GPU path, RGBA float, size x size), or
+     - Float32Array of length size*size*4 (CPU path, xyz+seed per texel).
+   The simulation uploads/normalizes whichever it receives.
+
+   All analytic forms share one generation shader selected by uForm.
+   Text uses the CPU canvas-rasterization path. */
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  var Forms = {
+    registry: Object.create(null),
+    order: [],
+    text: "AETHER",
+    register: function (form) {
+      if (!form || !form.id || typeof form.generate !== "function") {
+        throw new Error("AETHER.Forms: a form needs {id, name, generate(gl, size)}");
+      }
+      if (!this.registry[form.id]) this.order.push(form.id);
+      this.registry[form.id] = form;
+      return form;
+    },
+    get: function (id) {
+      return this.registry[id] || null;
+    },
+    list: function () {
+      var out = [];
+      for (var i = 0; i < this.order.length; i++) out.push(this.registry[this.order[i]]);
+      return out;
+    },
+    generate: function (gl, id, size) {
+      var form = this.get(id);
+      if (!form) throw new Error("AETHER.Forms: unknown form \"" + id + "\"");
+      return form.generate(gl, size);
+    },
+    setText: function (text) {
+      this.text = String(text === undefined || text === null ? "" : text);
+      return this.text;
+    }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Shared GPU form-generation shader                                   */
+  /* ------------------------------------------------------------------ */
+
+  var FORM_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp int;\n" +
+    "out vec4 outColor;\n" +
+    "uniform int uForm;\n" +
+    "uniform float uSeed;\n" +
+    "uniform float uSize;\n" +
+    "uniform float uRadius;\n" +
+    "const float TAU = 6.28318530718;\n" +
+    "const float PI = 3.14159265359;\n" +
+    "\n" +
+    "float hash12(vec2 p) {\n" +
+    "  vec3 p3 = fract(vec3(p.xyx) * 0.1031);\n" +
+    "  p3 += dot(p3, p3.yzx + 33.33 + uSeed * 0.017);\n" +
+    "  return fract((p3.x + p3.y) * p3.z);\n" +
+    "}\n" +
+    "\n" +
+    AETHER.GL.noiseGLSL + "\n" +
+    "\n" +
+    "vec3 formGalaxy(vec2 pid, float h1, float h2, float h3, float h4, float h5, float h6, float h7, float h8) {\n" +
+    "  vec3 pos;\n" +
+    "  if (h1 < 0.14) {\n" +
+    "    float r = pow(h2, 2.1) * 1.45;\n" +
+    "    float z = h3 * 2.0 - 1.0;\n" +
+    "    float a = h4 * TAU;\n" +
+    "    float k = sqrt(max(0.0, 1.0 - z * z));\n" +
+    "    pos = vec3(cos(a) * k, z * 0.82, sin(a) * k) * r;\n" +
+    "  } else {\n" +
+    "    float armCount = 5.0;\n" +
+    "    float r = 0.3 + pow(h2, 1.55) * uRadius;\n" +
+    "    float arm = floor(h3 * armCount);\n" +
+    "    float armAngle = arm * (TAU / armCount);\n" +
+    "    float spiral = 2.45 * log(r * 0.55 + 0.35);\n" +
+    "    float spread = (h4 - 0.5) * (0.24 + r * 0.075);\n" +
+    "    float haze = step(0.86, h8);\n" +
+    "    float armTheta = armAngle + spiral + spread;\n" +
+    "    float hazeTheta = h4 * TAU + r * 0.35;\n" +
+    "    float theta = mix(armTheta, hazeTheta, haze * 0.8);\n" +
+    "    float rr = r + (h6 - 0.5) * 0.5;\n" +
+    "    float sigma = 0.05 + 0.42 * exp(-r * 0.55);\n" +
+    "    float gauss = sqrt(-2.0 * log(max(h7, 1e-5))) * cos(TAU * h5);\n" +
+    "    float y = gauss * sigma;\n" +
+    "    y += sin(theta * 2.0 + r * 0.6) * 0.05 * smoothstep(2.0, 7.0, r);\n" +
+    "    pos = vec3(cos(theta) * rr, y, sin(theta) * rr);\n" +
+    "  }\n" +
+    "  return pos;\n" +
+    "}\n" +
+    "\n" +
+    "vec3 formTorusKnot(float h1, float h2, float h3) {\n" +
+    "  float t = h1 * TAU;\n" +
+    "  float p = 2.0;\n" +
+    "  float q = 3.0;\n" +
+    "  float r = 2.0 + cos(q * t);\n" +
+    "  vec3 center = vec3(r * cos(p * t), r * sin(p * t), sin(q * t)) * 1.55;\n" +
+    "  float t2 = t + 0.012;\n" +
+    "  float r2 = 2.0 + cos(q * t2);\n" +
+    "  vec3 next = vec3(r2 * cos(p * t2), r2 * sin(p * t2), sin(q * t2)) * 1.55;\n" +
+    "  vec3 tangent = normalize(next - center + vec3(1e-6));\n" +
+    "  vec3 ref = abs(tangent.y) < 0.94 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);\n" +
+    "  vec3 normal = normalize(cross(tangent, ref));\n" +
+    "  vec3 binormal = normalize(cross(tangent, normal));\n" +
+    "  float a = h2 * TAU;\n" +
+    "  float tube = 0.46 * sqrt(h3);\n" +
+    "  return center + (normal * cos(a) + binormal * sin(a)) * tube;\n" +
+    "}\n" +
+    "\n" +
+    "vec3 formLorenz(float h1, float h2, float h3) {\n" +
+    "  vec3 p = vec3((h1 - 0.5) * 18.0, (h2 - 0.5) * 18.0, 4.0 + h3 * 28.0);\n" +
+    "  const float dt = 0.0065;\n" +
+    "  for (int i = 0; i < 80; i++) {\n" +
+    "    vec3 d = vec3(10.0 * (p.y - p.x), p.x * (28.0 - p.z) - p.y, p.x * p.y - 2.6666667 * p.z);\n" +
+    "    p += d * dt;\n" +
+    "  }\n" +
+    "  return vec3(p.x, p.z - 26.0, p.y) * 0.30;\n" +
+    "}\n" +
+    "\n" +
+    "vec3 formHelix(float h1, float h2, float h3, float h4, float h5, float h6, float h7) {\n" +
+    "  float t = h1;\n" +
+    "  float y = (t - 0.5) * 10.5;\n" +
+    "  float angle = t * TAU * 3.0;\n" +
+    "  float radius = 2.35;\n" +
+    "  if (h3 < 0.30) {\n" +
+    "    /* Quantize rung height and angle so the rungs read as discrete\n" +
+    "       steps instead of a continuous ribbon. */\n" +
+    "    float rungCount = 26.0;\n" +
+    "    float rt = (floor(h1 * rungCount) + 0.5) / rungCount;\n" +
+    "    float ry = (rt - 0.5) * 10.5;\n" +
+    "    float ra = rt * TAU * 3.0;\n" +
+    "    vec3 p1 = vec3(cos(ra) * radius, ry, sin(ra) * radius);\n" +
+    "    vec3 p2 = vec3(cos(ra + PI) * radius, ry, sin(ra + PI) * radius);\n" +
+    "    vec3 rung = mix(p1, p2, h4);\n" +
+    "    rung += (vec3(h5, h6, h7) - 0.5) * 0.14;\n" +
+    "    return rung;\n" +
+    "  }\n" +
+    "  float strand = step(0.5, h2) * PI;\n" +
+    "  float rr = radius + (h4 - 0.5) * 0.3;\n" +
+    "  return vec3(cos(angle + strand) * rr, y + (h5 - 0.5) * 0.22, sin(angle + strand) * rr);\n" +
+    "}\n" +
+    "\n" +
+    "vec3 formOrb(vec2 pid, float h1, float h2, float h3, float h4, float h5, float h6, float h7) {\n" +
+    "  float count = max(1.0, uSize * uSize);\n" +
+    "  float index = pid.y * uSize + pid.x;\n" +
+    "  float phi = acos(clamp(1.0 - 2.0 * (index + 0.5) / count, -1.0, 1.0));\n" +
+    "  /* Fibonacci spiral with bounded angle (no huge-radian precision loss). */\n" +
+    "  float theta = sqrt(count * PI) * phi;\n" +
+    "  float sy = sin(phi);\n" +
+    "  vec3 dir = vec3(cos(theta) * sy, cos(phi), sin(theta) * sy);\n" +
+    "  float n = snoise(dir * 2.35 + vec3(uSeed * 0.11));\n" +
+    "  vec3 shell = dir * (4.25 + n * 0.5);\n" +
+    "  vec3 innerDir = normalize(dir + (vec3(h3, h4, h5) - 0.5) * 0.95 + vec3(1e-5));\n" +
+    "  vec3 inner = innerDir * (0.7 + 2.7 * pow(h6, 1.35));\n" +
+    "  float shellMix = smoothstep(0.16, 0.58, h2);\n" +
+    "  vec3 pos = mix(inner, shell, shellMix);\n" +
+    "  if (h1 > 0.88) {\n" +
+    "    pos = dir * (0.25 + 0.85 * h7);\n" +
+    "  }\n" +
+    "  return pos;\n" +
+    "}\n" +
+    "\n" +
+    "vec3 formBlackHole(float h1, float h2, float h3, float h4, float h5, float h6) {\n" +
+    "  vec3 p;\n" +
+    "  if (h1 < 0.86) {\n" +
+    "    float r = 1.25 + pow(h2, 1.6) * 8.8;\n" +
+    "    float arm = floor(h3 * 3.0);\n" +
+    "    float spiral = 3.3 * log(r * 0.5 + 0.4);\n" +
+    "    float theta = arm * (TAU / 3.0) + spiral + (h4 - 0.5) * (0.26 + 0.055 * r);\n" +
+    "    float thickness = 0.045 + 0.3 * exp(-r * 0.34);\n" +
+    "    float y = (h5 + h6 - 1.0) * thickness;\n" +
+    "    p = vec3(cos(theta) * r, y, sin(theta) * r);\n" +
+    "  } else {\n" +
+    "    float direction = h2 < 0.5 ? -1.0 : 1.0;\n" +
+    "    float len = 1.4 + pow(h3, 1.25) * 5.2;\n" +
+    "    float spread = 0.1 + len * 0.035;\n" +
+    "    p = vec3((h4 - 0.5) * spread, direction * len, (h5 - 0.5) * spread);\n" +
+    "  }\n" +
+    "  float c = cos(0.48);\n" +
+    "  float s = sin(0.48);\n" +
+    "  return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);\n" +
+    "}\n" +
+    "\n" +
+    "void main() {\n" +
+    "  vec2 pid = floor(gl_FragCoord.xy);\n" +
+    "  float h1 = hash12(pid + vec2(0.0, 0.0));\n" +
+    "  float h2 = hash12(pid + vec2(17.0, 9.0));\n" +
+    "  float h3 = hash12(pid + vec2(41.0, 23.0));\n" +
+    "  float h4 = hash12(pid + vec2(73.0, 5.0));\n" +
+    "  float h5 = hash12(pid + vec2(109.0, 31.0));\n" +
+    "  float h6 = hash12(pid + vec2(151.0, 47.0));\n" +
+    "  float h7 = hash12(pid + vec2(197.0, 61.0));\n" +
+    "  float h8 = hash12(pid + vec2(233.0, 97.0));\n" +
+    "  float seed = hash12(pid + vec2(251.0, 83.0));\n" +
+    "  vec3 pos = vec3(0.0);\n" +
+    "  if (uForm == 0) {\n" +
+    "    pos = formGalaxy(pid, h1, h2, h3, h4, h5, h6, h7, h8);\n" +
+    "  } else if (uForm == 1) {\n" +
+    "    pos = formTorusKnot(h1, h2, h3);\n" +
+    "  } else if (uForm == 2) {\n" +
+    "    pos = formLorenz(h1, h2, h3);\n" +
+    "  } else if (uForm == 3) {\n" +
+    "    pos = formHelix(h1, h2, h3, h4, h5, h6, h7);\n" +
+    "  } else if (uForm == 4) {\n" +
+    "    pos = formOrb(pid, h1, h2, h3, h4, h5, h6, h7);\n" +
+    "  } else {\n" +
+    "    pos = formBlackHole(h1, h2, h3, h4, h5, h6);\n" +
+    "  }\n" +
+    "  outColor = vec4(pos, seed);\n" +
+    "}\n";
+
+  var formProgram = null;
+  var formUniforms = null;
+
+  function generateGPUForm(gl, size, formIndex, seedValue) {
+    if (!formProgram) {
+      formProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, FORM_FS);
+      formUniforms = AETHER.GL.uniformMap(gl, formProgram, ["uForm", "uSeed", "uSize", "uRadius"]);
+    }
+
+    var caps = AETHER.caps;
+    var simFormat = caps && caps.sim ? caps.sim : { internalFormat: gl.RGBA32F, type: gl.FLOAT };
+
+    var prevFbo = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    var prevViewport = gl.getParameter(gl.VIEWPORT);
+    var prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
+
+    var target = AETHER.GL.createFBO(gl, size, size, {
+      internalFormat: simFormat.internalFormat,
+      format: gl.RGBA,
+      type: simFormat.type,
+      filter: gl.NEAREST
+    });
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+    gl.viewport(0, 0, size, size);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(formProgram);
+    gl.uniform1i(formUniforms.uForm, formIndex);
+    gl.uniform1f(formUniforms.uSeed, seedValue);
+    gl.uniform1f(formUniforms.uSize, size);
+    gl.uniform1f(formUniforms.uRadius, 7.0);
+    AETHER.GL.bindQuad(gl);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
+    gl.viewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+    gl.useProgram(prevProgram);
+
+    /* Keep the texture, release only the framebuffer. */
+    gl.deleteFramebuffer(target.fbo);
+    target.fbo = null;
+    return target.tex;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* CPU text rasterization -> sampled target array                      */
+  /* ------------------------------------------------------------------ */
+
+  var textCanvas = null;
+  var textCtx = null;
+
+  function hashString(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function normalizedText() {
+    var chars = Array.from(Forms.text || "");
+    var text = chars.slice(0, 24).join("").trim();
+    return text;
+  }
+
+  function fillEmptyRing(data, count, rand) {
+    for (var i = 0; i < count; i++) {
+      var a = rand() * Math.PI * 2;
+      var r = 3.1 + (rand() - 0.5) * 0.22;
+      data[i * 4] = Math.cos(a) * r;
+      data[i * 4 + 1] = (rand() - 0.5) * 0.22;
+      data[i * 4 + 2] = Math.sin(a) * r;
+      data[i * 4 + 3] = rand();
+    }
+  }
+
+  function generateText(gl, size) {
+    var count = size * size;
+    var data = new Float32Array(count * 4);
+    var text = normalizedText();
+    var rand = mulberry32(hashString(text + ":" + size));
+
+    if (!text) {
+      fillEmptyRing(data, count, rand);
+      return data;
+    }
+
+    if (!textCanvas) {
+      textCanvas = document.createElement("canvas");
+      textCanvas.width = 1024;
+      textCanvas.height = 256;
+      textCtx = textCanvas.getContext("2d", { willReadFrequently: true });
+    }
+
+    var W = textCanvas.width;
+    var H = textCanvas.height;
+    var ctx = textCtx;
+    if (!ctx) {
+      fillEmptyRing(data, count, rand);
+      return data;
+    }
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    var fontSize = 172;
+    var fontStack = '"Helvetica Neue", Arial, sans-serif';
+    ctx.font = "600 " + fontSize + "px " + fontStack;
+    while (fontSize > 42 && ctx.measureText(text).width > W - 80) {
+      fontSize -= 8;
+      ctx.font = "600 " + fontSize + "px " + fontStack;
+    }
+    ctx.fillText(text, W / 2, H / 2 + fontSize * 0.04);
+
+    var pixels = ctx.getImageData(0, 0, W, H).data;
+    var lit = [];
+    var minX = W;
+    var minY = H;
+    var maxX = -1;
+    var maxY = -1;
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        if (pixels[(y * W + x) * 4 + 3] > 120) {
+          lit.push(y * W + x);
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (!lit.length) {
+      fillEmptyRing(data, count, rand);
+      return data;
+    }
+
+    var bw = Math.max(1, maxX - minX + 1);
+    var bh = Math.max(1, maxY - minY + 1);
+    var scale = Math.min(14.5 / bw, 7.2 / bh);
+    var cx = (minX + maxX) * 0.5;
+    var cy = (minY + maxY) * 0.5;
+
+    for (var i = 0; i < count; i++) {
+      var pick = lit[(rand() * lit.length) | 0];
+      var px = pick % W;
+      var py = (pick / W) | 0;
+      var jitterX = (rand() - 0.5) * 1.1;
+      var jitterY = (rand() - 0.5) * 1.1;
+      data[i * 4] = (px - cx + jitterX) * scale;
+      data[i * 4 + 1] = -(py - cy + jitterY) * scale;
+      data[i * 4 + 2] = (rand() - 0.5) * 0.42;
+      data[i * 4 + 3] = rand();
+    }
+    return data;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Registry                                                            */
+  /* ------------------------------------------------------------------ */
+
+  Forms.register({
+    id: "galaxy",
+    name: "Spiral Galaxy",
+    preset: { spring: 2.6, damping: 2.8, flow: 0.9, pointSize: 0.085, exposure: 1.15, distance: 12.5 },
+    generate: function (gl, size) {
+      return generateGPUForm(gl, size, 0, 1.0);
+    }
+  });
+
+  Forms.register({
+    id: "torusKnot",
+    name: "Torus Knot",
+    preset: { spring: 3.0, damping: 3.0, flow: 0.55, pointSize: 0.08, exposure: 1.12, distance: 11.0 },
+    generate: function (gl, size) {
+      return generateGPUForm(gl, size, 1, 2.3);
+    }
+  });
+
+  Forms.register({
+    id: "lorenz",
+    name: "Lorenz Attractor",
+    preset: { spring: 2.7, damping: 2.7, flow: 0.45, pointSize: 0.075, exposure: 1.15, distance: 15.5, fit: { width: 13.5, height: 14.5 } },
+    generate: function (gl, size) {
+      return generateGPUForm(gl, size, 2, 4.7);
+    }
+  });
+
+  Forms.register({
+    id: "helix",
+    name: "Double Helix",
+    preset: { spring: 3.2, damping: 3.0, flow: 0.42, pointSize: 0.08, exposure: 1.15, distance: 12.5 },
+    generate: function (gl, size) {
+      return generateGPUForm(gl, size, 3, 7.1);
+    }
+  });
+
+  Forms.register({
+    id: "orb",
+    name: "Luminous Orb",
+    preset: { spring: 2.6, damping: 2.9, flow: 0.72, pointSize: 0.085, exposure: 1.16, distance: 11.0 },
+    generate: function (gl, size) {
+      return generateGPUForm(gl, size, 4, 11.3);
+    }
+  });
+
+  Forms.register({
+    id: "text",
+    name: "Particle Text",
+    preset: { spring: 4.0, damping: 3.5, flow: 0.16, pointSize: 0.068, exposure: 1.2, emission: 0.55, distance: 12.5, autoOrbit: 0, faceCamera: true, fit: { width: 15.4, height: 8.0 } },
+    generate: function (gl, size) {
+      return generateText(gl, size);
+    }
+  });
+
+  Forms.register({
+    id: "blackhole",
+    name: "Black Hole",
+    preset: { spring: 3.0, damping: 3.2, flow: 0.6, pointSize: 0.08, exposure: 1.22, distance: 15.0, fit: { width: 20.5, height: 13.0 } },
+    generate: function (gl, size) {
+      return generateGPUForm(gl, size, 5, 17.9);
+    }
+  });
+
+  AETHER.Forms = Forms;
+})();
+</script>
+<script>
+/* ===== js/sim.js ===== */
+/* AETHER.Sim - GPU particle simulation (GPGPU ping-pong).
+   Classic script. Attaches to window.AETHER.
+
+   State textures (size x size, RGBA float):
+     position: xyz = world position, w = per-particle seed
+     velocity: xyz = world velocity, w = unused
+
+   Two fragment passes per step:
+     1) velocity: spring-to-target + curl flow + shockwave + pointer + bounds
+     2) position: semi-implicit Euler integration with soft radius clamp
+
+   Morphing keeps two target textures (A = previous, B = next) and a
+   uniform uMix. Each particle blends on its own delayed clock:
+     t = smoothstep(seed*0.45, seed*0.45+0.55, uMix)
+     target = mix(A, B, t)
+   A is baked from the currently visible blend before B is replaced, so
+   interrupted morphs never pop or create texture feedback loops. */
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  var VELOCITY_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp int;\n" +
+    "precision highp sampler2D;\n" +
+    "uniform sampler2D uPos;\n" +
+    "uniform sampler2D uVel;\n" +
+    "uniform sampler2D uTargetA;\n" +
+    "uniform sampler2D uTargetB;\n" +
+    "uniform float uMix;\n" +
+    "uniform float uTime;\n" +
+    "uniform float uDt;\n" +
+    "uniform float uSpring;\n" +
+    "uniform float uDamping;\n" +
+    "uniform float uFlow;\n" +
+    "uniform vec3 uShockCenter;\n" +
+    "uniform float uShockStart;\n" +
+    "uniform float uShockStrength;\n" +
+    "uniform vec3 uPointer;\n" +
+    "uniform float uPointerStrength;\n" +
+    "uniform float uPointerSwirl;\n" +
+    "out vec4 outVel;\n" +
+    AETHER.GL.noiseGLSL + "\n" +
+    "void main() {\n" +
+    "  ivec2 tc = ivec2(gl_FragCoord.xy);\n" +
+    "  vec4 p = texelFetch(uPos, tc, 0);\n" +
+    "  vec4 v = texelFetch(uVel, tc, 0);\n" +
+    "  vec4 targetA = texelFetch(uTargetA, tc, 0);\n" +
+    "  vec4 targetB = texelFetch(uTargetB, tc, 0);\n" +
+    "  float seed = p.w;\n" +
+    "  float morphT = smoothstep(targetA.w * 0.45, targetA.w * 0.45 + 0.55, uMix);\n" +
+    "  vec3 target = mix(targetA.xyz, targetB.xyz, morphT);\n" +
+    "  float stagger = smoothstep(0.0, 1.0, clamp((uTime - seed * 1.4) / 1.1, 0.0, 1.0));\n" +
+    "  float spring = uSpring * mix(0.72, 1.28, seed) * stagger;\n" +
+    "  vec3 pos = p.xyz;\n" +
+    "  vec3 vel = v.xyz;\n" +
+    "  vec3 acc = (target - pos) * spring;\n" +
+    "  vec3 flow = curlNoise(pos * 0.22 + vec3(0.0, uTime * 0.02, uTime * 0.015));\n" +
+    "  acc += flow * (uFlow * (0.25 + 0.75 * stagger));\n" +
+    "  float age = uTime - uShockStart;\n" +
+    "  if (age > 0.0 && age < 1.8) {\n" +
+    "    vec3 d = pos - uShockCenter;\n" +
+    "    float dist = length(d) + 0.0001;\n" +
+    "    float x = (dist - age * 10.0) * 1.4;\n" +
+    "    float band = exp(-x * x);\n" +
+    "    float fade = 1.0 - age / 1.8;\n" +
+    "    acc += (d / dist) * (band * fade * uShockStrength);\n" +
+    "  }\n" +
+    "  if (uPointerStrength > 0.001 || abs(uPointerSwirl) > 0.001) {\n" +
+    "    vec3 pd = pos - uPointer;\n" +
+    "    float d2 = dot(pd, pd);\n" +
+    "    float fall = exp(-d2 * 0.15);\n" +
+    "    acc += normalize(pd + vec3(0.00001)) * (uPointerStrength * fall);\n" +
+    "    vec3 tangent = vec3(-pd.z, 0.0, pd.x);\n" +
+    "    acc += tangent * (uPointerSwirl * fall);\n" +
+    "  }\n" +
+    "  float r = length(pos);\n" +
+    "  float over = smoothstep(26.0, 60.0, r);\n" +
+    "  acc -= normalize(pos + vec3(0.000001)) * (over * 30.0);\n" +
+    "  vel += acc * uDt;\n" +
+    "  vel *= exp(-uDamping * uDt);\n" +
+    "  float speed = length(vel);\n" +
+    "  if (speed > 40.0) vel *= 40.0 / speed;\n" +
+    "  if (isnan(vel.x) || isnan(vel.y) || isnan(vel.z)) vel = vec3(0.0);\n" +
+    "  outVel = vec4(vel, 1.0);\n" +
+    "}\n";
+
+  var POSITION_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp int;\n" +
+    "precision highp sampler2D;\n" +
+    "uniform sampler2D uPos;\n" +
+    "uniform sampler2D uVel;\n" +
+    "uniform float uDt;\n" +
+    "out vec4 outPos;\n" +
+    "void main() {\n" +
+    "  ivec2 tc = ivec2(gl_FragCoord.xy);\n" +
+    "  vec4 p = texelFetch(uPos, tc, 0);\n" +
+    "  vec3 vel = texelFetch(uVel, tc, 0).xyz;\n" +
+    "  vec3 pos = p.xyz + vel * uDt;\n" +
+    "  float r = length(pos);\n" +
+    "  float soft = smoothstep(55.0, 80.0, r);\n" +
+    "  if (r > 0.0001) pos -= pos * (soft * 0.08);\n" +
+    "  if (r > 80.0) pos *= 80.0 / r;\n" +
+    "  if (isnan(pos.x) || isnan(pos.y) || isnan(pos.z) || isinf(pos.x) || isinf(pos.y) || isinf(pos.z)) {\n" +
+    "    pos = vec3(0.0);\n" +
+    "  }\n" +
+    "  outPos = vec4(pos, p.w);\n" +
+    "}\n";
+
+  var BLEND_BAKE_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp int;\n" +
+    "precision highp sampler2D;\n" +
+    "uniform sampler2D uA;\n" +
+    "uniform sampler2D uB;\n" +
+    "uniform float uMix;\n" +
+    "out vec4 outColor;\n" +
+    "void main() {\n" +
+    "  ivec2 tc = ivec2(gl_FragCoord.xy);\n" +
+    "  vec4 a = texelFetch(uA, tc, 0);\n" +
+    "  vec4 b = texelFetch(uB, tc, 0);\n" +
+    "  float t = smoothstep(a.w * 0.45, a.w * 0.45 + 0.55, uMix);\n" +
+    "  outColor = vec4(mix(a.xyz, b.xyz, t), a.w);\n" +
+    "}\n";
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function clamp(x, lo, hi) {
+    return x < lo ? lo : x > hi ? hi : x;
+  }
+
+  function nowSeconds() {
+    return (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+  }
+
+  function Sim(gl, size) {
+    this.gl = gl;
+    this.size = size || (AETHER.quality && AETHER.quality.texSize) || 512;
+    this.count = this.size * this.size;
+    this.read = 0;
+
+    this.params = {
+      spring: 2.6,
+      damping: 2.8,
+      flow: 0.9
+    };
+
+    this.shockCenter = new Float32Array(3);
+    this.shockStart = -1000;
+    this.shockStrength = 34;
+    this.pointer = { x: 0, y: 0, z: 0, strength: 0, swirl: 0 };
+    this.targetA = null;
+    this.targetB = null;
+    this.target = null;
+    this.mix = 1;
+    this.morph = null;
+    this.currentForm = "galaxy";
+    this._lastTime = 0;
+
+    this._initPrograms();
+    this._initTextures("galaxy");
+  }
+
+  Sim.prototype._initPrograms = function () {
+    var gl = this.gl;
+    this.velProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, VELOCITY_FS);
+    this.posProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, POSITION_FS);
+    this.bakeProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, BLEND_BAKE_FS);
+
+    this.velU = AETHER.GL.uniformMap(gl, this.velProgram, [
+      "uPos", "uVel", "uTargetA", "uTargetB", "uMix", "uTime", "uDt",
+      "uSpring", "uDamping", "uFlow", "uShockCenter", "uShockStart",
+      "uShockStrength", "uPointer", "uPointerStrength", "uPointerSwirl"
+    ]);
+    this.posU = AETHER.GL.uniformMap(gl, this.posProgram, ["uPos", "uVel", "uDt"]);
+    this.bakeU = AETHER.GL.uniformMap(gl, this.bakeProgram, ["uA", "uB", "uMix"]);
+
+    gl.useProgram(this.velProgram);
+    gl.uniform1i(this.velU.uPos, 0);
+    gl.uniform1i(this.velU.uVel, 1);
+    gl.uniform1i(this.velU.uTargetA, 2);
+    gl.uniform1i(this.velU.uTargetB, 3);
+    gl.useProgram(this.posProgram);
+    gl.uniform1i(this.posU.uPos, 0);
+    gl.uniform1i(this.posU.uVel, 1);
+    gl.useProgram(this.bakeProgram);
+    gl.uniform1i(this.bakeU.uA, 0);
+    gl.uniform1i(this.bakeU.uB, 1);
+    gl.useProgram(null);
+  };
+
+  Sim.prototype._createStateFBO = function (data) {
+    var gl = this.gl;
+    var caps = AETHER.caps;
+    var fbo = AETHER.GL.createFBO(gl, this.size, this.size, {
+      internalFormat: caps.sim.internalFormat,
+      format: gl.RGBA,
+      type: caps.sim.type,
+      filter: gl.NEAREST
+    });
+    if (data) {
+      gl.bindTexture(gl.TEXTURE_2D, fbo.tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.size, this.size, gl.RGBA, gl.FLOAT, data);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    return fbo;
+  };
+
+  Sim.prototype._initTextures = function (formId) {
+    var count = this.count;
+    var positions = new Float32Array(count * 4);
+    var velocities = new Float32Array(count * 4);
+
+    /* Initial state: a large, sparse random sphere shell. The staggered
+       spring pulls it into the target form so the galaxy condenses. */
+    for (var i = 0; i < count; i++) {
+      var z = Math.random() * 2 - 1;
+      var a = Math.random() * Math.PI * 2;
+      var r = 15 + Math.random() * 9;
+      var k = Math.sqrt(Math.max(0, 1 - z * z));
+      positions[i * 4] = Math.cos(a) * k * r;
+      positions[i * 4 + 1] = z * r;
+      positions[i * 4 + 2] = Math.sin(a) * k * r;
+      positions[i * 4 + 3] = Math.random();
+    }
+
+    this.pos = [this._createStateFBO(positions), this._createStateFBO(null)];
+    this.vel = [this._createStateFBO(velocities), this._createStateFBO(null)];
+
+    var target = AETHER.Forms.generate(this.gl, formId || "galaxy", this.size);
+    this.targetA = this._normalizeTarget(target);
+    this.targetB = this.targetA;
+    this.target = this.targetB;
+    this.mix = 1;
+    this.morph = null;
+    this.currentForm = formId || "galaxy";
+  };
+
+  Sim.prototype._normalizeTarget = function (result) {
+    if (result instanceof WebGLTexture) return result;
+    if (result && result.texture instanceof WebGLTexture) return result.texture;
+    if (result instanceof Float32Array) {
+      var gl = this.gl;
+      var caps = AETHER.caps;
+      var fbo = AETHER.GL.createFBO(gl, this.size, this.size, {
+        internalFormat: caps.sim.internalFormat,
+        format: gl.RGBA,
+        type: caps.sim.type,
+        filter: gl.NEAREST
+      });
+      gl.bindTexture(gl.TEXTURE_2D, fbo.tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.size, this.size, gl.RGBA, gl.FLOAT, result);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.deleteFramebuffer(fbo.fbo);
+      return fbo.tex;
+    }
+    throw new Error("AETHER.Sim: unsupported target type from AETHER.Forms");
+  };
+
+  /* Render the exact target blend currently visible into a fresh texture.
+     Called before replacing A/B so interrupted morphs stay continuous. */
+  Sim.prototype._bakeTarget = function (texA, texB, mixValue) {
+    var gl = this.gl;
+    var caps = AETHER.caps;
+    var target = AETHER.GL.createFBO(gl, this.size, this.size, {
+      internalFormat: caps.sim.internalFormat,
+      format: gl.RGBA,
+      type: caps.sim.type,
+      filter: gl.NEAREST
+    });
+
+    var prevFbo = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    var prevViewport = gl.getParameter(gl.VIEWPORT);
+    var prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+    gl.viewport(0, 0, this.size, this.size);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.bakeProgram);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texA);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, texB);
+    gl.uniform1f(this.bakeU.uMix, mixValue);
+    AETHER.GL.bindQuad(gl);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
+    gl.viewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+    gl.useProgram(prevProgram);
+    gl.activeTexture(gl.TEXTURE0);
+
+    gl.deleteFramebuffer(target.fbo);
+    target.fbo = null;
+    return target.tex;
+  };
+
+  Sim.prototype.applyPreset = function (preset) {
+    if (!preset) return;
+    var app = AETHER.App;
+    var reduced = !!(app && app.reducedMotion);
+    if (preset.spring !== undefined) this.params.spring = preset.spring;
+    if (preset.damping !== undefined) this.params.damping = preset.damping;
+    if (preset.flow !== undefined) {
+      this.params.flow = preset.flow * (reduced ? 0.25 : 1);
+    }
+
+    if (app && app.renderer) {
+      if (preset.pointSize !== undefined) app.renderer.pointSize = preset.pointSize;
+      if (preset.exposure !== undefined) app.renderer.exposure = preset.exposure;
+      /* Per-form emission trim, default 1. Dense forms (text) lower it so
+         overlapping additive sprites stay colored instead of clipping. */
+      app.renderer.emission = preset.emission !== undefined ? preset.emission : 1;
+    }
+    if (app && app.camera) {
+      if (preset.distance !== undefined || preset.fit) this.applyCameraFit(preset);
+      app.camera.autoOrbitSpeed = reduced
+        ? 0
+        : preset.autoOrbit !== undefined
+        ? preset.autoOrbit
+        : 0.05;
+      if (preset.faceCamera) {
+        var turn = Math.PI * 2;
+        app.camera.yawGoal = Math.round(app.camera.yawGoal / turn) * turn;
+        app.camera.pitchGoal = 0.18;
+      }
+    }
+  };
+
+  /* Frame a form by its world-space extents. Portrait aspects need more
+     distance to keep text (and any framed form) from clipping. */
+  Sim.prototype.applyCameraFit = function (preset) {
+    var app = AETHER.App;
+    if (!app || !app.camera || !preset) return;
+    var cam = app.camera;
+    var distance = preset.distance !== undefined ? preset.distance : cam.homeDistance;
+    if (preset.fit) {
+      var tanHalf = Math.tan(cam.fov * 0.5);
+      var aspect = Math.max(0.25, cam._aspect || 1);
+      var fitHeight = preset.fit.height / Math.max(0.01, 2 * tanHalf);
+      var fitWidth = preset.fit.width / Math.max(0.01, 2 * tanHalf * aspect);
+      distance = Math.max(distance, fitHeight, fitWidth);
+    }
+    if (!cam.setDollyTarget(distance)) {
+      cam.distanceGoal = clamp(distance, cam.minDistance, cam.maxDistance);
+    }
+  };
+
+  Sim.prototype.morphTo = function (id, options) {
+    options = options || {};
+    var form = AETHER.Forms.get(id);
+    if (!form) throw new Error("AETHER.Sim: unknown form \"" + id + "\"");
+
+    var gl = this.gl;
+    var oldA = this.targetA;
+    var oldB = this.targetB;
+
+    /* Snapshot the visible blend first. If both targets are the same
+       texture this is still safe: it is only sampled, never rendered to. */
+    var baked = oldA ? this._bakeTarget(oldA, oldB || oldA, this.mix) : null;
+    var result = AETHER.Forms.generate(gl, id, this.size);
+    var next = this._normalizeTarget(result);
+
+    if (oldA) gl.deleteTexture(oldA);
+    if (oldB && oldB !== oldA) gl.deleteTexture(oldB);
+
+    this.targetA = baked || next;
+    this.targetB = next;
+    this.target = next;
+    this.mix = 0;
+    this.currentForm = id;
+    this.morph = {
+      start: nowSeconds(),
+      duration: Math.max(0.2, options.duration || (id === "text" ? 3.4 : 2.2))
+    };
+
+    this.applyPreset(form.preset);
+    return next;
+  };
+
+  Sim.prototype.setTargetForm = function (id) {
+    return this.morphTo(id);
+  };
+
+  Sim.prototype.setSize = function (size) {
+    size = size | 0;
+    if (!size || size === this.size) return false;
+    var gl = this.gl;
+    var formId = this.currentForm || "galaxy";
+
+    for (var i = 0; i < 2; i++) {
+      this.pos[i].dispose();
+      this.vel[i].dispose();
+    }
+    if (this.targetA) gl.deleteTexture(this.targetA);
+    if (this.targetB && this.targetB !== this.targetA) gl.deleteTexture(this.targetB);
+    this.targetA = null;
+    this.targetB = null;
+    this.target = null;
+
+    this.size = size;
+    this.count = size * size;
+    this.read = 0;
+    this._initTextures(formId);
+    return true;
+  };
+
+  Sim.prototype.shockwave = function (center, time, strength) {
+    this.shockCenter[0] = center[0];
+    this.shockCenter[1] = center[1];
+    this.shockCenter[2] = center[2];
+    this.shockStart = time;
+    if (strength !== undefined) this.shockStrength = strength;
+  };
+
+  Sim.prototype.setPointer = function (x, y, z, strength, swirl) {
+    this.pointer.x = x;
+    this.pointer.y = y;
+    this.pointer.z = z;
+    this.pointer.strength = strength;
+    this.pointer.swirl = swirl || 0;
+  };
+
+  Sim.prototype.step = function (dt, time) {
+    var gl = this.gl;
+    this._lastTime = time;
+
+    if (this.morph) {
+      var t = clamp((nowSeconds() - this.morph.start) / this.morph.duration, 0, 1);
+      this.mix = easeInOutCubic(t);
+      if (t >= 1) {
+        this.mix = 1;
+        this.morph = null;
+      }
+    }
+
+    var write = 1 - this.read;
+
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.viewport(0, 0, this.size, this.size);
+    AETHER.GL.bindQuad(gl);
+
+    /* Pass 1: velocity. */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.vel[write].fbo);
+    gl.useProgram(this.velProgram);
+    this.pos[this.read].attach(0);
+    this.vel[this.read].attach(1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.targetA);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.targetB);
+    gl.uniform1f(this.velU.uMix, this.mix);
+    gl.uniform1f(this.velU.uTime, time);
+    gl.uniform1f(this.velU.uDt, dt);
+    gl.uniform1f(this.velU.uSpring, this.params.spring);
+    gl.uniform1f(this.velU.uDamping, this.params.damping);
+    gl.uniform1f(this.velU.uFlow, this.params.flow);
+    gl.uniform3f(this.velU.uShockCenter, this.shockCenter[0], this.shockCenter[1], this.shockCenter[2]);
+    gl.uniform1f(this.velU.uShockStart, this.shockStart);
+    gl.uniform1f(this.velU.uShockStrength, this.shockStrength);
+    gl.uniform3f(this.velU.uPointer, this.pointer.x, this.pointer.y, this.pointer.z);
+    gl.uniform1f(this.velU.uPointerStrength, this.pointer.strength);
+    gl.uniform1f(this.velU.uPointerSwirl, this.pointer.swirl);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    /* Pass 2: position (semi-implicit Euler). */
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pos[write].fbo);
+    gl.useProgram(this.posProgram);
+    this.pos[this.read].attach(0);
+    this.vel[write].attach(1);
+    gl.uniform1f(this.posU.uDt, dt);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(null);
+    gl.activeTexture(gl.TEXTURE0);
+
+    this.read = write;
+    return this.pos[this.read].tex;
+  };
+
+  Object.defineProperty(Sim.prototype, "positionTexture", {
+    get: function () {
+      return this.pos[this.read].tex;
+    }
+  });
+
+  Sim.prototype.dispose = function () {
+    var gl = this.gl;
+    for (var i = 0; i < 2; i++) {
+      this.pos[i].dispose();
+      this.vel[i].dispose();
+    }
+    if (this.targetA) gl.deleteTexture(this.targetA);
+    if (this.targetB && this.targetB !== this.targetA) gl.deleteTexture(this.targetB);
+    gl.deleteProgram(this.velProgram);
+    gl.deleteProgram(this.posProgram);
+    gl.deleteProgram(this.bakeProgram);
+  };
+
+  AETHER.Sim = Sim;
+})();
+</script>
+<script>
+/* ===== js/render.js ===== */
+/* AETHER.Renderer - additive HDR particle renderer + cinematic post chain.
+   Classic script. Attaches to window.AETHER.
+
+   Pipeline:
+     particles -> RGBA16F HDR target
+       -> half-res bright-pass (soft threshold) -> separable 9-tap Gaussian
+          blur ping-pong (N iterations)
+       -> composite: additive bloom, exposure, ACES filmic tonemap,
+          vignette, radial chromatic aberration, film grain, gamma -> screen
+
+   Adaptive quality drives three settings on the renderer:
+     caPixels (0 disables), grainAmount (0 disables), bloomIterations
+     (0 bypasses every bloom pass). The composite shader branches on the
+     same uniforms, so disabled effects cost nothing.
+
+   Extension point: assign renderer.postChain = function (renderer,
+   hdrTexture) { ... renderer.composite(hdrTexture); } on a Renderer
+   instance to replace the built-in chain. */
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  /* Palettes are display-linear particle colors plus a tiny display-referred
+     background tint. a = inner/mid, b = outer, c = hot core. */
+  var Palettes = [
+    {
+      id: "nebula",
+      name: "Nebula",
+      a: [0.46, 0.30, 0.98],
+      b: [0.20, 0.74, 1.0],
+      c: [1.0, 0.44, 0.76],
+      bg: [0.004, 0.003, 0.010]
+    },
+    {
+      id: "ember",
+      name: "Ember",
+      a: [1.0, 0.40, 0.10],
+      b: [0.82, 0.10, 0.07],
+      c: [1.0, 0.84, 0.42],
+      bg: [0.010, 0.003, 0.002]
+    },
+    {
+      id: "glacier",
+      name: "Glacier",
+      a: [0.62, 0.84, 1.0],
+      b: [0.88, 0.95, 1.0],
+      c: [0.32, 0.56, 1.0],
+      bg: [0.003, 0.005, 0.011]
+    },
+    {
+      id: "aurora",
+      name: "Aurora",
+      a: [0.22, 0.98, 0.52],
+      b: [0.08, 0.76, 0.72],
+      c: [0.64, 0.38, 1.0],
+      bg: [0.002, 0.008, 0.006]
+    },
+    {
+      id: "solar",
+      name: "Solar",
+      a: [1.0, 0.70, 0.18],
+      b: [1.0, 0.95, 0.78],
+      c: [1.0, 0.46, 0.08],
+      bg: [0.010, 0.006, 0.002]
+    }
+  ];
+
+  var PARTICLE_VS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp int;\n" +
+    "precision highp sampler2D;\n" +
+    "uniform sampler2D uPos;\n" +
+    "uniform int uTexSize;\n" +
+    "uniform mat4 uProj;\n" +
+    "uniform mat4 uView;\n" +
+    "uniform float uPointScale;\n" +
+    "uniform float uPointSize;\n" +
+    "uniform float uTime;\n" +
+    "uniform float uIntensity;\n" +
+    "uniform float uMotion;\n" +
+    "uniform vec3 uColorA;\n" +
+    "uniform vec3 uColorB;\n" +
+    "uniform vec3 uColorC;\n" +
+    "out vec3 vColor;\n" +
+    "void main() {\n" +
+    "  ivec2 tc = ivec2(gl_VertexID % uTexSize, gl_VertexID / uTexSize);\n" +
+    "  vec4 data = texelFetch(uPos, tc, 0);\n" +
+    "  vec3 pos = data.xyz;\n" +
+    "  float seed = data.w;\n" +
+    "  vec4 mv = uView * vec4(pos, 1.0);\n" +
+    "  gl_Position = uProj * mv;\n" +
+    "  float depth = max(0.1, -mv.z);\n" +
+    "  float size = uPointSize * mix(0.6, 1.4, seed);\n" +
+    "  gl_PointSize = clamp(size * uPointScale / depth, 1.0, 14.0);\n" +
+    "  float r = length(pos);\n" +
+    "  float band = smoothstep(0.6, 9.0, r + (seed - 0.5) * 1.8);\n" +
+    "  vec3 col = mix(uColorA, uColorB, band);\n" +
+    "  float core = 1.0 - smoothstep(0.0, 2.6, r);\n" +
+    "  col = mix(col, uColorC, core);\n" +
+    "  col += uColorC * pow(core, 3.0) * 0.32;\n" +
+    "  float twinkle = mix(1.0, 0.88 + 0.22 * sin(uTime * 1.7 + seed * 40.0), uMotion);\n" +
+    "  vColor = col * twinkle * uIntensity;\n" +
+    "}\n";
+
+  var PARTICLE_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "in vec3 vColor;\n" +
+    "out vec4 fragColor;\n" +
+    "void main() {\n" +
+    "  vec2 d = gl_PointCoord - vec2(0.5);\n" +
+    "  float r2 = dot(d, d) * 4.0;\n" +
+    "  if (r2 > 1.0) discard;\n" +
+    "  float edge = exp(-3.4);\n" +
+    "  float a = max(0.0, (exp(-r2 * 3.4) - edge) / (1.0 - edge));\n" +
+    "  fragColor = vec4(vColor * a * 1.15, 1.0);\n" +
+    "}\n";
+
+  /* Soft-knee bright pass. Threshold ~1.0 in linear HDR; the knee keeps
+     mid-bright detail from clipping the bloom into a flat white wash. */
+  var BRIGHT_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp sampler2D;\n" +
+    "in vec2 vUv;\n" +
+    "uniform sampler2D uTex;\n" +
+    "uniform float uThreshold;\n" +
+    "uniform float uKnee;\n" +
+    "out vec4 outColor;\n" +
+    "void main() {\n" +
+    "  vec3 c = max(texture(uTex, vUv).rgb, vec3(0.0));\n" +
+    "  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));\n" +
+    "  float soft = clamp(lum - uThreshold + uKnee, 0.0, 2.0 * uKnee);\n" +
+    "  soft = soft * soft / max(4.0 * uKnee, 1e-4);\n" +
+    "  float hard = max(lum - uThreshold, 0.0);\n" +
+    "  float contribution = max(soft, hard) / max(lum, 1e-4);\n" +
+    "  outColor = vec4(c * max(contribution, 0.0), 1.0);\n" +
+    "}\n";
+
+  /* 9-tap Gaussian, run once per axis per iteration. Weights sum to 1. */
+  var BLUR_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp sampler2D;\n" +
+    "in vec2 vUv;\n" +
+    "uniform sampler2D uTex;\n" +
+    "uniform vec2 uStep;\n" +
+    "out vec4 outColor;\n" +
+    "void main() {\n" +
+    "  vec2 d1 = uStep;\n" +
+    "  vec2 d2 = uStep * 2.0;\n" +
+    "  vec2 d3 = uStep * 3.0;\n" +
+    "  vec2 d4 = uStep * 4.0;\n" +
+    "  vec3 c = texture(uTex, vUv).rgb * 0.2270270270;\n" +
+    "  c += texture(uTex, vUv + d1).rgb * 0.1945945946;\n" +
+    "  c += texture(uTex, vUv - d1).rgb * 0.1945945946;\n" +
+    "  c += texture(uTex, vUv + d2).rgb * 0.1216216216;\n" +
+    "  c += texture(uTex, vUv - d2).rgb * 0.1216216216;\n" +
+    "  c += texture(uTex, vUv + d3).rgb * 0.0540540541;\n" +
+    "  c += texture(uTex, vUv - d3).rgb * 0.0540540541;\n" +
+    "  c += texture(uTex, vUv + d4).rgb * 0.0162162162;\n" +
+    "  c += texture(uTex, vUv - d4).rgb * 0.0162162162;\n" +
+    "  outColor = vec4(c, 1.0);\n" +
+    "}\n";
+
+  var COMPOSITE_FS = "#version 300 es\n" +
+    "precision highp float;\n" +
+    "precision highp sampler2D;\n" +
+    "in vec2 vUv;\n" +
+    "uniform sampler2D uScene;\n" +
+    "uniform sampler2D uBloom;\n" +
+    "uniform float uExposure;\n" +
+    "uniform float uBloomStrength;\n" +
+    "uniform float uCaPixels;\n" +
+    "uniform vec2 uResolution;\n" +
+    "uniform float uVignette;\n" +
+    "uniform float uGrain;\n" +
+    "uniform float uTime;\n" +
+    "uniform vec3 uBg;\n" +
+    "out vec4 outColor;\n" +
+    "vec3 acesFilmic(vec3 x) {\n" +
+    "  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n" +
+    "}\n" +
+    "float hash12(vec2 p) {\n" +
+    "  vec3 p3 = fract(vec3(p.xyx) * 0.1031);\n" +
+    "  p3 += dot(p3, p3.yzx + 33.33);\n" +
+    "  return fract((p3.x + p3.y) * p3.z);\n" +
+    "}\n" +
+    "void main() {\n" +
+    "  vec2 d = vUv - 0.5;\n" +
+    "  float r2 = clamp(dot(d, d) * 2.0, 0.0, 1.0);\n" +
+    "  vec3 hdr;\n" +
+    "  if (uCaPixels > 0.01) {\n" +
+    "    vec2 dir = d / max(length(d), 1e-5);\n" +
+    "    vec2 offset = dir * ((uCaPixels * r2) / uResolution);\n" +
+    "    hdr.r = texture(uScene, vUv + offset).r;\n" +
+    "    hdr.g = texture(uScene, vUv).g;\n" +
+    "    hdr.b = texture(uScene, vUv - offset).b;\n" +
+    "  } else {\n" +
+    "    hdr = texture(uScene, vUv).rgb;\n" +
+    "  }\n" +
+    "  if (uBloomStrength > 0.001) {\n" +
+    "    hdr += texture(uBloom, vUv).rgb * uBloomStrength;\n" +
+    "  }\n" +
+    "  hdr = max(hdr, vec3(0.0));\n" +
+    "  vec3 col = acesFilmic(hdr * uExposure);\n" +
+    "  float vig = 1.0 - uVignette * smoothstep(0.12, 1.0, r2);\n" +
+    "  col *= vig;\n" +
+    "  col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));\n" +
+    "  col += uBg;\n" +
+    "  if (uGrain > 0.0001) {\n" +
+    "    float g = hash12(gl_FragCoord.xy + vec2(uTime * 113.0, uTime * 57.0));\n" +
+    "    col += (g - 0.5) * uGrain;\n" +
+    "  }\n" +
+    "  outColor = vec4(col, 1.0);\n" +
+    "}\n";
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function lerp3(out, a, b, t) {
+    out[0] = lerp(a[0], b[0], t);
+    out[1] = lerp(a[1], b[1], t);
+    out[2] = lerp(a[2], b[2], t);
+    return out;
+  }
+
+  function createHdrTarget(gl, width, height) {
+    var caps = AETHER.caps;
+    return AETHER.GL.createFBO(gl, width, height, {
+      internalFormat: caps.hdr.internalFormat,
+      format: gl.RGBA,
+      type: caps.hdr.type,
+      filter: caps.hdr.filter
+    });
+  }
+
+  function Renderer(gl) {
+    this.gl = gl;
+    this.width = 1;
+    this.height = 1;
+    this.hdr = null;
+    this.bloomA = null;
+    this.bloomB = null;
+    this._bloomActive = false;
+    this._time = 0;
+
+    this.exposure = 1.15;
+    this.pointSize = 0.085;
+    this.bloomStrength = 0.7;
+    this.bloomThreshold = 1.0;
+    this.bloomKnee = 0.5;
+    this.bloomIterations = 2;
+    this.caPixels = 2.5;
+    this.grainAmount = 0.015;
+    this.vignette = 0.28;
+    this.postChain = null;
+    this.reducedMotion = false;
+    /* Count-normalized emission: 512^2 is the reference exposure. Q and
+       any future count changes therefore do not blow out the frame.
+       emission is a per-form trim on top of that normalization (dense
+       typography needs less gain than a sparse galaxy). */
+    this.referenceCount = 262144;
+    this.emission = 1;
+
+    this.colorA = new Float32Array(3);
+    this.colorB = new Float32Array(3);
+    this.colorC = new Float32Array(3);
+    this.bg = new Float32Array(3);
+    this.paletteIndex = 0;
+    this.paletteAnim = null;
+    this._applyPalette(0);
+
+    this.particleProgram = AETHER.GL.linkProgram(gl, PARTICLE_VS, PARTICLE_FS);
+    this.brightProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, BRIGHT_FS);
+    this.blurProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, BLUR_FS);
+    this.compositeProgram = AETHER.GL.linkProgram(gl, AETHER.GL.FULLSCREEN_VS, COMPOSITE_FS);
+
+    this.particleU = AETHER.GL.uniformMap(gl, this.particleProgram, [
+      "uPos", "uTexSize", "uProj", "uView", "uPointScale", "uPointSize",
+      "uTime", "uIntensity", "uMotion", "uColorA", "uColorB", "uColorC"
+    ]);
+    this.brightU = AETHER.GL.uniformMap(gl, this.brightProgram, [
+      "uTex", "uThreshold", "uKnee"
+    ]);
+    this.blurU = AETHER.GL.uniformMap(gl, this.blurProgram, ["uTex", "uStep"]);
+    this.compositeU = AETHER.GL.uniformMap(gl, this.compositeProgram, [
+      "uScene", "uBloom", "uExposure", "uBloomStrength", "uCaPixels",
+      "uResolution", "uVignette", "uGrain", "uTime", "uBg"
+    ]);
+
+    this.vao = gl.createVertexArray();
+
+    gl.useProgram(this.particleProgram);
+    gl.uniform1i(this.particleU.uPos, 0);
+    gl.useProgram(this.brightProgram);
+    gl.uniform1i(this.brightU.uTex, 0);
+    gl.useProgram(this.blurProgram);
+    gl.uniform1i(this.blurU.uTex, 0);
+    gl.useProgram(this.compositeProgram);
+    gl.uniform1i(this.compositeU.uScene, 0);
+    gl.uniform1i(this.compositeU.uBloom, 1);
+    gl.useProgram(null);
+  }
+
+  Renderer.prototype._applyPalette = function (index) {
+    var p = AETHER.Palettes[index] || AETHER.Palettes[0];
+    this.colorA.set(p.a);
+    this.colorB.set(p.b);
+    this.colorC.set(p.c);
+    this.bg.set(p.bg);
+    this.paletteIndex = index;
+    this.paletteAnim = null;
+  };
+
+  Renderer.prototype.setPalette = function (index, time, duration) {
+    var count = AETHER.Palettes.length;
+    index = ((index % count) + count) % count;
+    if (this.paletteAnim && this.paletteAnim.to === index) return;
+    if (!this.paletteAnim && index === this.paletteIndex) return;
+
+    this.paletteAnim = {
+      fromA: Array.prototype.slice.call(this.colorA),
+      fromB: Array.prototype.slice.call(this.colorB),
+      fromC: Array.prototype.slice.call(this.colorC),
+      fromBg: Array.prototype.slice.call(this.bg),
+      to: index,
+      start: time || 0,
+      duration: duration || 0.6
+    };
+    this.paletteIndex = index;
+  };
+
+  Renderer.prototype.cyclePalette = function (time) {
+    this.setPalette(this.paletteIndex + 1, time, 0.6);
+    return AETHER.Palettes[this.paletteIndex];
+  };
+
+  Renderer.prototype.updatePalette = function (time) {
+    var anim = this.paletteAnim;
+    if (!anim) return;
+    var t = (time - anim.start) / anim.duration;
+    if (!(t >= 0)) t = 0;
+    if (t > 1) t = 1;
+    var e = t * t * (3 - 2 * t);
+    var p = AETHER.Palettes[anim.to];
+    lerp3(this.colorA, anim.fromA, p.a, e);
+    lerp3(this.colorB, anim.fromB, p.b, e);
+    lerp3(this.colorC, anim.fromC, p.c, e);
+    lerp3(this.bg, anim.fromBg, p.bg, e);
+    if (t >= 1) {
+      this.colorA.set(p.a);
+      this.colorB.set(p.b);
+      this.colorC.set(p.c);
+      this.bg.set(p.bg);
+      this.paletteAnim = null;
+    }
+  };
+
+  Renderer.prototype.resize = function (width, height) {
+    width = Math.max(1, width | 0);
+    height = Math.max(1, height | 0);
+    if (this.hdr && this.width === width && this.height === height && this.bloomA && this.bloomB) {
+      return;
+    }
+    this.width = width;
+    this.height = height;
+
+    if (this.hdr) this.hdr.dispose();
+    if (this.bloomA) this.bloomA.dispose();
+    if (this.bloomB) this.bloomB.dispose();
+
+    this.hdr = createHdrTarget(this.gl, width, height);
+    this.bloomA = createHdrTarget(this.gl, Math.max(1, width >> 1), Math.max(1, height >> 1));
+    this.bloomB = createHdrTarget(this.gl, Math.max(1, width >> 1), Math.max(1, height >> 1));
+    this._bloomActive = false;
+  };
+
+  Renderer.prototype.setColors = function (core, mid, edge) {
+    if (core) this.colorC.set(core);
+    if (mid) this.colorB.set(mid);
+    if (edge) this.colorA.set(edge);
+  };
+
+  Renderer.prototype.renderParticles = function (camera, sim, time) {
+    var gl = this.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.hdr.fbo);
+    gl.viewport(0, 0, this.width, this.height);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.useProgram(this.particleProgram);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sim.positionTexture);
+    gl.uniform1i(this.particleU.uTexSize, sim.size);
+    gl.uniformMatrix4fv(this.particleU.uProj, false, camera.proj);
+    gl.uniformMatrix4fv(this.particleU.uView, false, camera.view);
+    gl.uniform1f(this.particleU.uPointScale, this.height / (2 * Math.tan(camera.fov / 2)));
+    gl.uniform1f(this.particleU.uPointSize, this.pointSize);
+    gl.uniform1f(this.particleU.uTime, time);
+    var intensity = Math.min(
+      4,
+      Math.max(0.25, this.referenceCount / Math.max(1, sim.count))
+    );
+    intensity *= this.emission;
+    gl.uniform1f(this.particleU.uIntensity, intensity);
+    gl.uniform1f(this.particleU.uMotion, this.reducedMotion ? 0 : 1);
+    gl.uniform3fv(this.particleU.uColorA, this.colorA);
+    gl.uniform3fv(this.particleU.uColorB, this.colorB);
+    gl.uniform3fv(this.particleU.uColorC, this.colorC);
+
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.POINTS, 0, sim.count);
+    gl.bindVertexArray(null);
+
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+
+  /* Bright-pass + separable blur ping-pong at half resolution. When
+     adaptive quality sets bloomIterations to 0 this whole path is skipped. */
+  Renderer.prototype.renderPostChain = function () {
+    var gl = this.gl;
+    var iterations = this.bloomIterations | 0;
+    var useBloom = iterations > 0 && this.bloomStrength > 0.001 && this.bloomA && this.bloomB;
+
+    if (useBloom) {
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      AETHER.GL.bindQuad(gl);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomA.fbo);
+      gl.viewport(0, 0, this.bloomA.width, this.bloomA.height);
+      gl.useProgram(this.brightProgram);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.hdr.tex);
+      gl.uniform1f(this.brightU.uThreshold, this.bloomThreshold);
+      gl.uniform1f(this.brightU.uKnee, this.bloomKnee);
+      AETHER.GL.drawFullscreen(gl);
+
+      gl.useProgram(this.blurProgram);
+      for (var i = 0; i < iterations; i++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomB.fbo);
+        gl.viewport(0, 0, this.bloomB.width, this.bloomB.height);
+        gl.bindTexture(gl.TEXTURE_2D, this.bloomA.tex);
+        gl.uniform2f(this.blurU.uStep, 1 / this.bloomA.width, 0);
+        AETHER.GL.drawFullscreen(gl);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.bloomA.fbo);
+        gl.viewport(0, 0, this.bloomA.width, this.bloomA.height);
+        gl.bindTexture(gl.TEXTURE_2D, this.bloomB.tex);
+        gl.uniform2f(this.blurU.uStep, 0, 1 / this.bloomB.height);
+        AETHER.GL.drawFullscreen(gl);
+      }
+
+      gl.bindVertexArray(null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(null);
+      this._bloomActive = true;
+    } else {
+      this._bloomActive = false;
+    }
+
+    this.composite(this.hdr.tex);
+  };
+
+  Renderer.prototype.composite = function (tex) {
+    var gl = this.gl;
+    var bloomOn = !!(this._bloomActive && this.bloomA);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.width, this.height);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.compositeProgram);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, bloomOn ? this.bloomA.tex : tex);
+    gl.uniform1f(this.compositeU.uExposure, this.exposure);
+    gl.uniform1f(this.compositeU.uBloomStrength, bloomOn ? this.bloomStrength : 0);
+    gl.uniform1f(this.compositeU.uCaPixels, this.caPixels);
+    gl.uniform2f(this.compositeU.uResolution, this.width, this.height);
+    gl.uniform1f(this.compositeU.uVignette, this.vignette);
+    gl.uniform1f(this.compositeU.uGrain, this.reducedMotion ? 0 : this.grainAmount);
+    gl.uniform1f(this.compositeU.uTime, this._time);
+    gl.uniform3fv(this.compositeU.uBg, this.bg);
+    AETHER.GL.bindQuad(gl);
+    AETHER.GL.drawFullscreen(gl);
+    gl.bindVertexArray(null);
+    gl.useProgram(null);
+    gl.activeTexture(gl.TEXTURE0);
+  };
+
+  Renderer.prototype.render = function (camera, sim, time) {
+    if (!this.hdr) return;
+    this._time = time;
+    this.updatePalette(performance.now() / 1000);
+    this.renderParticles(camera, sim, time);
+    if (this.postChain) {
+      this._bloomActive = false;
+      this.postChain(this, this.hdr.tex);
+    } else {
+      this.renderPostChain();
+    }
+  };
+
+  Renderer.prototype.dispose = function () {
+    if (this.hdr) this.hdr.dispose();
+    if (this.bloomA) this.bloomA.dispose();
+    if (this.bloomB) this.bloomB.dispose();
+    this.gl.deleteProgram(this.particleProgram);
+    this.gl.deleteProgram(this.brightProgram);
+    this.gl.deleteProgram(this.blurProgram);
+    this.gl.deleteProgram(this.compositeProgram);
+    this.gl.deleteVertexArray(this.vao);
+  };
+
+  AETHER.Palettes = Palettes;
+  AETHER.Renderer = Renderer;
+})();
+</script>
+<script>
+/* ===== js/ui.js ===== */
+/* AETHER.UI - HUD, intro, idle behavior, keyboard router, fallback.
+   Classic script. Attaches to window.AETHER.
+
+   Extension API:
+     AETHER.UI.registerKey("space", fn) / registerKey("arrowright", fn) ...
+     AETHER.UI.setNav(items, activeId, onSelect)
+     AETHER.UI.setCaption(name, index, total)
+     AETHER.UI.showToast(text)
+*/
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  var UI = {
+    app: null,
+    ready: false,
+    manualHidden: false,
+    introActive: true,
+    textOpen: false,
+    ema: 1 / 60,
+    fps: 60,
+    statTimer: 0,
+    lastActivity: 0,
+    onIntroSkip: null,
+    keyHandlers: Object.create(null),
+    navItems: [],
+    navActive: null,
+    navOnSelect: null,
+    _focusReturn: null,
+    el: {},
+
+    init: function (app) {
+      this.app = app;
+      var ids = [
+        "hud", "fps", "particles", "caption", "form-index", "form-name",
+        "form-nav", "intro", "intro-bar-fill", "fallback", "fallback-title",
+        "fallback-message", "fallback-detail", "fallback-reload",
+        "text-overlay", "text-form", "text-input", "toast"
+      ];
+      for (var i = 0; i < ids.length; i++) {
+        this.el[ids[i]] = document.getElementById(ids[i]);
+      }
+      this.lastActivity = performance.now() / 1000;
+      this.ema = 1 / 60;
+
+      var self = this;
+      /* Pointer movement only reveals the HUD. Intro skip is reserved for
+         deliberate input (pointerdown, keydown, wheel) so a casual mouse
+         nudge cannot cut the cold open short. */
+      window.addEventListener("pointermove", function () {
+        self.noteActivity();
+      }, { passive: true });
+      window.addEventListener("pointerdown", function () {
+        self.noteActivity();
+        self._skipIntroIfActive();
+      }, { passive: true });
+      window.addEventListener("keydown", function (e) {
+        self._onKey(e);
+      });
+      window.addEventListener("wheel", function () {
+        self.noteActivity();
+        self._skipIntroIfActive();
+      }, { passive: true });
+
+      if (this.el["fallback-reload"]) {
+        this.el["fallback-reload"].addEventListener("click", function () {
+          window.location.reload();
+        });
+      }
+
+      if (this.el["text-form"]) {
+        this.el["text-form"].addEventListener("submit", function (e) {
+          e.preventDefault();
+          self.closeTextInput(true);
+        });
+      }
+      if (this.el["text-input"]) {
+        this.el["text-input"].addEventListener("keydown", function (e) {
+          /* Enter/Escape during IME composition belong to the IME. */
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            self.closeTextInput(false);
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            e.stopPropagation();
+            self.closeTextInput(true);
+          }
+        });
+      }
+      if (this.el["text-overlay"]) {
+        this.el["text-overlay"].addEventListener("pointerdown", function (e) {
+          if (e.target === self.el["text-overlay"]) self.closeTextInput(false);
+        });
+        this.el["text-overlay"].addEventListener("keydown", function (e) {
+          /* The input is the only focusable control: keep Tab inside. */
+          if (e.key === "Tab") {
+            e.preventDefault();
+            if (self.el["text-input"]) {
+              try {
+                self.el["text-input"].focus();
+              } catch (err) { /* focus is best-effort */ }
+            }
+          }
+        });
+      }
+
+      this.syncNavAvailability();
+    },
+
+    /* The nav fades rather than unmounting, so keep it out of the tab order
+       and pointer hit-testing whenever it is not visibly shown. */
+    syncNavAvailability: function () {
+      var nav = this.el["form-nav"];
+      if (!nav) return;
+      var body = document.body;
+      var available = this.ready && !this.manualHidden &&
+        body.classList.contains("ui-ready") && !body.classList.contains("ui-hidden");
+      if (available) {
+        if (nav.hasAttribute("inert")) nav.removeAttribute("inert");
+      } else if (!nav.hasAttribute("inert")) {
+        nav.setAttribute("inert", "");
+      }
+    },
+
+    _skipIntroIfActive: function () {
+      if (this.introActive && this.onIntroSkip) this.onIntroSkip();
+    },
+
+    registerKey: function (key, fn) {
+      this.keyHandlers[key.toLowerCase()] = fn;
+    },
+
+    _onKey: function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      var tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || (e.target && e.target.isContentEditable)) return;
+      if (this.textOpen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          this.closeTextInput(false);
+        }
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      this.noteActivity();
+      this._skipIntroIfActive();
+
+      var key = e.key.toLowerCase();
+      if (key === " ") key = "space";
+      /* Native button activation (Space/Enter on a focused nav dot or the
+         fallback reload button) must not also trigger the global shortcut. */
+      if (tag === "BUTTON" && (key === "space" || key === "enter")) return;
+      /* After a fatal error or context loss, GL work is no longer valid. */
+      if (this.app && this.app.running === false) return;
+      if (key === "h") {
+        e.preventDefault();
+        if (e.repeat) return;
+        this.toggleUI();
+        return;
+      }
+      if (key === "f") {
+        e.preventDefault();
+        if (e.repeat) return;
+        this.toggleFullscreen();
+        return;
+      }
+      var handler = this.keyHandlers[key];
+      if (handler) {
+        e.preventDefault();
+        handler(e);
+      }
+    },
+
+    noteActivity: function () {
+      this.lastActivity = performance.now() / 1000;
+      if (this.ready && !this.manualHidden) {
+        document.body.classList.remove("ui-hidden");
+      }
+      this.syncNavAvailability();
+    },
+
+    setReady: function (ready) {
+      this.ready = ready;
+      document.body.classList.toggle("ui-ready", ready);
+      if (ready) {
+        /* One staggered reveal after the intro; idle returns use the
+           normal simultaneous fade. */
+        document.body.classList.add("ui-stagger");
+        if (this._staggerTimer) clearTimeout(this._staggerTimer);
+        this._staggerTimer = setTimeout(function () {
+          document.body.classList.remove("ui-stagger");
+        }, 1900);
+        this.noteActivity();
+      }
+      this.syncNavAvailability();
+    },
+
+    toggleUI: function () {
+      this.manualHidden = !this.manualHidden;
+      document.body.classList.toggle("ui-hidden", this.manualHidden);
+      if (!this.manualHidden) this.noteActivity();
+      this.syncNavAvailability();
+    },
+
+    toggleFullscreen: function () {
+      var doc = document;
+      try {
+        var request;
+        if (!doc.fullscreenElement) {
+          var root = doc.documentElement;
+          if (root.requestFullscreen) request = root.requestFullscreen();
+        } else if (doc.exitFullscreen) {
+          request = doc.exitFullscreen();
+        }
+        if (request && typeof request.catch === "function") {
+          request.catch(function () { /* fullscreen is best-effort */ });
+        }
+      } catch (err) { /* fullscreen is best-effort */ }
+    },
+
+    openTextInput: function () {
+      if (!this.el["text-overlay"] || !this.el["text-input"]) return;
+      this._focusReturn = document.activeElement;
+      this.textOpen = true;
+      this.el["text-overlay"].hidden = false;
+      document.body.classList.add("text-open");
+      var input = this.el["text-input"];
+      var current = AETHER.Forms && AETHER.Forms.text ? AETHER.Forms.text : "";
+      input.value = current;
+      setTimeout(function () {
+        try {
+          input.focus();
+          input.select();
+        } catch (err) { /* focus is best-effort */ }
+      }, 0);
+      this.noteActivity();
+      this._skipIntroIfActive();
+    },
+
+    closeTextInput: function (commit) {
+      if (!this.textOpen) return;
+      this.textOpen = false;
+      var value = this.el["text-input"] ? this.el["text-input"].value.trim() : "";
+      if (this.el["text-overlay"]) this.el["text-overlay"].hidden = true;
+      document.body.classList.remove("text-open");
+      if (this.el["text-input"]) this.el["text-input"].blur();
+      if (commit && value && AETHER.Forms) {
+        AETHER.Forms.setText(value);
+        if (this.app && typeof this.app.morphTo === "function") this.app.morphTo("text");
+      }
+      var returnTo = this._focusReturn;
+      this._focusReturn = null;
+      try {
+        if (returnTo && typeof returnTo.focus === "function") {
+          returnTo.focus({ preventScroll: true });
+        } else if (this.app && this.app.canvas) {
+          this.app.canvas.focus({ preventScroll: true });
+        }
+      } catch (err) { /* focus restore is best-effort */ }
+      this.noteActivity();
+    },
+
+    showToast: function (text) {
+      var el = this.el.toast;
+      if (!el) return;
+      el.textContent = text;
+      el.classList.add("toast-show");
+      if (this._toastTimer) clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(function () {
+        el.classList.remove("toast-show");
+      }, 1800);
+    },
+
+    tick: function (rawDt) {
+      if (rawDt > 0 && rawDt < 1) {
+        this.ema += (rawDt - this.ema) * 0.06;
+        this.fps = 1 / Math.max(this.ema, 1e-4);
+      }
+
+      if (this.ready && !this.manualHidden && !this.textOpen) {
+        var idle = performance.now() / 1000 - this.lastActivity;
+        if (idle > 3 && !document.body.classList.contains("ui-hidden")) {
+          document.body.classList.add("ui-hidden");
+          this.syncNavAvailability();
+        }
+      }
+
+      this.statTimer += rawDt;
+      if (this.statTimer >= 0.25) {
+        this.statTimer = 0;
+        if (this.el.fps) this.el.fps.textContent = String(Math.round(this.fps));
+      }
+    },
+
+    setParticleCount: function (count) {
+      if (this.el.particles) this.el.particles.textContent = count.toLocaleString("en-US");
+    },
+
+    setCaption: function (name, index, total) {
+      var self = this;
+      var caption = this.el.caption;
+      if (!caption) return;
+      caption.classList.add("caption-swap");
+      if (this._captionTimer) clearTimeout(this._captionTimer);
+      this._captionTimer = setTimeout(function () {
+        self.el["form-name"].textContent = name;
+        self.el["form-index"].textContent =
+          "FORM " + String(index).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+        caption.classList.remove("caption-swap");
+      }, 230);
+    },
+
+    setNav: function (items, activeId, onSelect) {
+      this.navItems = items;
+      this.navActive = activeId;
+      this.navOnSelect = onSelect;
+      var nav = this.el["form-nav"];
+      if (!nav) return;
+      nav.textContent = "";
+      for (var i = 0; i < items.length; i++) {
+        (function (item) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "nav-dot" + (item.id === activeId ? " active" : "");
+          if (item.id === activeId) btn.setAttribute("aria-current", "true");
+          btn.setAttribute("aria-label", item.name);
+          btn.setAttribute("data-form", item.id);
+          var tip = document.createElement("span");
+          tip.className = "nav-tip";
+          tip.textContent = item.name;
+          btn.appendChild(tip);
+          btn.addEventListener("click", function () {
+            if (onSelect) onSelect(item.id);
+          });
+          nav.appendChild(btn);
+        })(items[i]);
+      }
+      this.syncNavAvailability();
+    },
+
+    setActiveNav: function (id) {
+      this.navActive = id;
+      var nav = this.el["form-nav"];
+      if (!nav) return;
+      var dots = nav.querySelectorAll(".nav-dot");
+      for (var i = 0; i < dots.length; i++) {
+        var isActive = dots[i].getAttribute("data-form") === id;
+        dots[i].classList.toggle("active", isActive);
+        if (isActive) {
+          dots[i].setAttribute("aria-current", "true");
+        } else {
+          dots[i].removeAttribute("aria-current");
+        }
+      }
+    },
+
+    setIntroProgress: function (p) {
+      if (this.el["intro-bar-fill"]) {
+        this.el["intro-bar-fill"].style.transform = "scaleX(" + Math.min(1, Math.max(0, p)) + ")";
+      }
+    },
+
+    finishIntro: function () {
+      if (!this.introActive) return;
+      this.introActive = false;
+      this.setIntroProgress(1);
+      if (this.el.intro) this.el.intro.classList.add("intro-done");
+    },
+
+    showFallback: function (title, message, detail) {
+      this.introActive = false;
+      this.textOpen = false;
+      if (this.el.intro) this.el.intro.classList.add("intro-done");
+      if (this.el["text-overlay"]) this.el["text-overlay"].hidden = true;
+      document.body.classList.remove("text-open");
+      if (this.el["fallback-title"]) this.el["fallback-title"].textContent = title;
+      if (this.el["fallback-message"]) this.el["fallback-message"].textContent = message;
+      if (this.el["fallback-detail"]) this.el["fallback-detail"].textContent = detail || "";
+      if (this.el.fallback) this.el.fallback.hidden = false;
+      this.ready = false;
+      document.body.classList.remove("ui-ready");
+      this.syncNavAvailability();
+      var reload = this.el["fallback-reload"];
+      if (reload) {
+        setTimeout(function () {
+          try {
+            reload.focus({ preventScroll: true });
+          } catch (err) { /* focus is best-effort */ }
+        }, 0);
+      }
+    },
+
+    showFatal: function (error) {
+      var message = error && error.message ? error.message : String(error);
+      this.showFallback(
+        "Unable to start AETHER",
+        "The renderer hit an unexpected error while starting. Your browser may not support the required WebGL2 features, or the graphics context was lost.",
+        message
+      );
+    }
+  };
+
+  AETHER.UI = UI;
+})();
+</script>
+<script>
+/* ===== js/main.js ===== */
+/* AETHER.App - boot, quality selection, main loop, intro, resilience.
+   Classic script. Attaches to window.AETHER. */
+(function () {
+  "use strict";
+
+  var AETHER = (window.AETHER = window.AETHER || {});
+
+  var QUALITY_STEPS = [256, 512, 1024];
+
+  /* Adaptive post-quality ladder. The particle count is never changed here;
+     Q remains the only manual control. Steps are deliberately silent so an
+     audience never sees a cascade of quality toasts during a presentation. */
+  var ADAPTIVE_LEVELS = [
+    { ca: true, grain: true, bloom: 2, dprCap: 1.5, label: "FULL" },
+    { ca: false, grain: false, bloom: 2, dprCap: 1.5, label: "CA + GRAIN OFF" },
+    { ca: false, grain: false, bloom: 1, dprCap: 1.5, label: "BLOOM SOFT" },
+    { ca: false, grain: false, bloom: 0, dprCap: 1.5, label: "BLOOM OFF" },
+    { ca: false, grain: false, bloom: 0, dprCap: 1.0, label: "PIXEL RATIO 1.0" }
+  ];
+
+  var App = {
+    canvas: null,
+    gl: null,
+    camera: null,
+    sim: null,
+    renderer: null,
+    quality: null,
+    time: 0,
+    last: 0,
+    running: false,
+    failed: false,
+    intro: null,
+    currentForm: "galaxy",
+    reducedMotion: false,
+    /* Crisp Mode (B): native device pixel ratio, bloom off. Adaptive level
+       changes still apply to other effects but cannot touch DPR or bloom. */
+    crisp: false,
+    adapt: { level: 0, ema: 1 / 60, over: 0, under: 0 },
+    _pointerWorld: [0, 0, 0],
+    _lastAspect: 0,
+
+    boot: function () {
+      try {
+        this.canvas = document.getElementById("gl");
+        if (!this.canvas) {
+          throw new Error("Missing <canvas id=\"gl\">");
+        }
+
+        AETHER.UI.init(this);
+
+        var gl = AETHER.GL.createContext(this.canvas, { preserveDrawingBuffer: false });
+        if (!gl) {
+          AETHER.UI.showFallback(
+            "WebGL2 required",
+            "AETHER is a GPU particle universe and needs WebGL2 with floating-point render targets. This browser did not provide a WebGL2 context.",
+            "Try a current version of Chrome, Edge, Firefox, or Safari with hardware acceleration enabled."
+          );
+          return;
+        }
+        this.gl = gl;
+
+        var caps = AETHER.GL.supports(gl);
+        AETHER.caps = caps;
+        if (!caps.ok) {
+          var title = "Floating-point buffers unavailable";
+          var message =
+            "AETHER simulates every particle on the GPU in floating-point textures. This device or browser does not expose the required render targets, so the simulation cannot run.";
+          if (caps.reason === "rgba32f") {
+            title = "32-bit float buffers unavailable";
+            message =
+              "AETHER keeps particle positions in RGBA32F textures so slow motion stays smooth. This device or browser cannot render into 32-bit float targets, and a half-float fallback would visibly quantize the simulation.";
+          }
+          AETHER.UI.showFallback(
+            title,
+            message,
+            "Required: WebGL2 + EXT_color_buffer_float with RGBA32F and RGBA16F render targets. Try enabling hardware acceleration or updating your browser."
+          );
+          return;
+        }
+
+        this.quality = this._detectQuality();
+        AETHER.quality = this.quality;
+
+        this.camera = new AETHER.Camera(this.canvas, {
+          distance: 12.5,
+          yaw: 0.6,
+          pitch: 0.42,
+          fov: 50
+        });
+        this.camera.onActivity = function () {
+          AETHER.UI.noteActivity();
+        };
+
+        this.sim = new AETHER.Sim(gl, this.quality.texSize);
+        this.renderer = new AETHER.Renderer(gl);
+
+        this.reducedMotion = !!(window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        this.camera.reducedMotion = this.reducedMotion;
+        this.renderer.reducedMotion = this.reducedMotion;
+        if (this.reducedMotion) this.sim.params.flow *= 0.25;
+        this._applyAdaptiveLevel(0, false);
+
+        AETHER.UI.onIntroSkip = function () {
+          App.skipIntro();
+        };
+        AETHER.UI.setParticleCount(this.sim.count);
+        AETHER.UI.setCaption("Spiral Galaxy", 1, AETHER.Forms.order.length);
+        AETHER.UI.setNav(AETHER.Forms.list(), "galaxy", function (id) {
+          App.morphTo(id);
+        });
+        AETHER.UI.setIntroProgress(0);
+
+        this._bindKeys();
+
+        this.time = 0;
+        this.last = performance.now() / 1000;
+        this.running = true;
+        var introDuration = this.reducedMotion ? 1.4 : 3.4;
+        /* Reduced motion keeps the cold-open dolly short: start near home
+           rather than from far out. */
+        var introFrom = this.camera.homeDistance * (this.reducedMotion ? 1.15 : 3.2);
+        var introStart = this.camera.dolly(
+          introFrom,
+          this.camera.homeDistance,
+          introDuration,
+          AETHER.Camera.easeOutCubic
+        );
+        this.intro = { active: true, start: introStart, duration: introDuration };
+
+        this._bindGlobalEvents();
+        this.resize();
+        requestAnimationFrame(this._frameBound);
+      } catch (error) {
+        this.fail(error);
+      }
+    },
+
+    _bindKeys: function () {
+      var UI = AETHER.UI;
+      UI.registerKey("space", function (e) {
+        if (e && e.repeat) return;
+        App.nextForm(1);
+      });
+      UI.registerKey("arrowright", function (e) {
+        if (e && e.repeat) return;
+        App.nextForm(1);
+      });
+      UI.registerKey("arrowleft", function (e) {
+        if (e && e.repeat) return;
+        App.nextForm(-1);
+      });
+      UI.registerKey("c", function (e) {
+        if (e && e.repeat) return;
+        App.cyclePalette();
+      });
+      UI.registerKey("t", function (e) {
+        if (e && e.repeat) return;
+        UI.openTextInput();
+      });
+      UI.registerKey("p", function (e) {
+        if (e && e.repeat) return;
+        App.snapshot();
+      });
+      UI.registerKey("q", function (e) {
+        if (e && e.repeat) return;
+        App.cycleQuality();
+      });
+      UI.registerKey("b", function (e) {
+        if (e && e.repeat) return;
+        App.toggleCrisp();
+      });
+      AETHER.Forms.order.forEach(function (id, index) {
+        if (index >= 9) return;
+        UI.registerKey(String(index + 1), function (e) {
+          if (e && e.repeat) return;
+          App.morphTo(id);
+        });
+      });
+    },
+
+    _detectQuality: function () {
+      var memory = navigator.deviceMemory || 0;
+      var cores = navigator.hardwareConcurrency || 0;
+      /* 512^2 (262k) is the safe cinematic default. 1024^2 is available
+         manually through Q, but never selected automatically: a cold open
+         should not begin by melting a laptop GPU. Very small devices start
+         at 256^2. */
+      var texSize = 512;
+      if ((memory > 0 && memory <= 2) || (cores > 0 && cores <= 2)) {
+        texSize = 256;
+      }
+      return {
+        texSize: texSize,
+        dpr: Math.min(window.devicePixelRatio || 1, 1.5),
+        dprCap: 1.5
+      };
+    },
+
+    _applyAdaptiveLevel: function (level, notify) {
+      var max = ADAPTIVE_LEVELS.length - 1;
+      level = Math.max(0, Math.min(max, level));
+      var cfg = ADAPTIVE_LEVELS[level];
+      this.adapt.level = level;
+
+      if (this.renderer) {
+        this.renderer.caPixels = cfg.ca ? 2.5 : 0;
+        this.renderer.grainAmount = cfg.grain ? 0.015 : 0;
+        this.renderer.bloomIterations = this.crisp ? 0 : cfg.bloom;
+      }
+      if (this.quality) this.quality.dprCap = cfg.dprCap;
+      this.resize();
+
+      if (notify) {
+        AETHER.UI.showToast("QUALITY · " + cfg.label);
+        AETHER.UI.noteActivity();
+      }
+    },
+
+    /* EMA frame-time governor. Sustained >24ms for 3s drops one rung;
+       sustained <14ms for 10s restores one. Particle count is untouched and
+       changes are silent (no audience-facing toasts). */
+    _updateAdaptive: function (rawDt) {
+      var ad = this.adapt;
+      if (this.intro && this.intro.active) {
+        ad.ema = rawDt;
+        ad.over = 0;
+        ad.under = 0;
+        return;
+      }
+
+      ad.ema += (rawDt - ad.ema) * 0.06;
+
+      if (ad.level < ADAPTIVE_LEVELS.length - 1 && ad.ema > 0.024) {
+        ad.over += rawDt;
+        if (ad.over >= 3) {
+          ad.over = 0;
+          ad.under = 0;
+          this._applyAdaptiveLevel(ad.level + 1, false);
+        }
+      } else {
+        ad.over = 0;
+      }
+
+      if (ad.level > 0 && ad.ema < 0.014) {
+        ad.under += rawDt;
+        if (ad.under >= 10) {
+          ad.over = 0;
+          ad.under = 0;
+          this._applyAdaptiveLevel(ad.level - 1, false);
+        }
+      } else {
+        ad.under = 0;
+      }
+    },
+
+    _bindGlobalEvents: function () {
+      var self = this;
+
+      window.addEventListener("resize", function () {
+        self.resize();
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        self.last = performance.now() / 1000;
+        self.adapt.over = 0;
+        self.adapt.under = 0;
+      });
+
+      window.addEventListener("blur", function () {
+        /* Camera clears its own pointer/drag state; also drop any force
+           and pause adaptive timing so a background tab cannot step down. */
+        self.adapt.over = 0;
+        self.adapt.under = 0;
+        if (self.sim) {
+          self.sim.setPointer(
+            self._pointerWorld[0],
+            self._pointerWorld[1],
+            self._pointerWorld[2],
+            0,
+            0
+          );
+        }
+      });
+
+      this.canvas.addEventListener("aether:tap", function (e) {
+        if (!self.running || self.failed) return;
+        if (self.intro && self.intro.active) self.skipIntro();
+        var world = self.camera.screenToWorld(e.detail.nx, e.detail.ny, self.camera.distance);
+        self.sim.shockwave(world, self.time, self.reducedMotion ? 10 : 34);
+        AETHER.UI.noteActivity();
+      });
+
+      this.canvas.addEventListener("webglcontextlost", function (e) {
+        e.preventDefault();
+        self.running = false;
+        AETHER.UI.showFallback(
+          "Graphics context lost",
+          "The GPU context was interrupted, so the particle simulation has stopped. Reload the page to start a fresh universe.",
+          "If this keeps happening, close other GPU-intensive tabs and check hardware acceleration."
+        );
+      });
+    },
+
+    morphTo: function (id) {
+      if (!this.running || this.failed) return;
+      var form = AETHER.Forms.get(id);
+      if (!form || !this.sim) return;
+      if (id !== "text" && id === this.currentForm) return;
+
+      this.sim.morphTo(id);
+      this.currentForm = id;
+      var index = AETHER.Forms.order.indexOf(id);
+      AETHER.UI.setActiveNav(id);
+      AETHER.UI.setCaption(form.name, index + 1, AETHER.Forms.order.length);
+      AETHER.UI.noteActivity();
+    },
+
+    nextForm: function (direction) {
+      var order = AETHER.Forms.order;
+      if (!order.length) return;
+      var index = order.indexOf(this.currentForm);
+      if (index < 0) index = 0;
+      var next = (index + direction + order.length) % order.length;
+      this.morphTo(order[next]);
+    },
+
+    cyclePalette: function () {
+      if (!this.running || this.failed || !this.renderer) return;
+      var palette = this.renderer.cyclePalette(performance.now() / 1000);
+      if (palette) AETHER.UI.showToast("PALETTE · " + palette.name.toUpperCase());
+    },
+
+    cycleQuality: function () {
+      if (!this.running || this.failed || !this.sim) return;
+      var current = this.quality.texSize;
+      var index = QUALITY_STEPS.indexOf(current);
+      var next = QUALITY_STEPS[(index + 1 + QUALITY_STEPS.length) % QUALITY_STEPS.length];
+      if (next === current) return;
+      this.quality.texSize = next;
+      this.sim.setSize(next);
+      AETHER.UI.setParticleCount(this.sim.count);
+      AETHER.UI.showToast("QUALITY · " + this.sim.count.toLocaleString("en-US") + " PARTICLES");
+      AETHER.UI.noteActivity();
+    },
+
+    toggleCrisp: function () {
+      if (!this.running || this.failed || !this.renderer || !this.canvas) return;
+      if (!this.gl || this.gl.isContextLost()) return;
+      this.crisp = !this.crisp;
+      /* Reapply the current rung so bloom and DPR follow the new mode, and
+         restart the governor's timers so the switch itself cannot step. */
+      this.adapt.over = 0;
+      this.adapt.under = 0;
+      try {
+        this._applyAdaptiveLevel(this.adapt.level, false);
+      } catch (error) {
+        this.fail(error);
+        return;
+      }
+      if (this.crisp) {
+        AETHER.UI.showToast(
+          "CRISP · " + this.canvas.width + "×" + this.canvas.height + " NATIVE · BLOOM OFF"
+        );
+      } else {
+        AETHER.UI.showToast("CRISP OFF · ADAPTIVE QUALITY");
+      }
+      AETHER.UI.noteActivity();
+    },
+
+    snapshot: function () {
+      if (!this.running || this.failed || !this.renderer || !this.canvas) return;
+      var self = this;
+      try {
+        /* preserveDrawingBuffer is off for compositing performance. Render
+           and capture in the same task so the drawing buffer is still the
+           frame we just produced. */
+        this.renderer.render(this.camera, this.sim, this.time);
+        if (!this.canvas.toBlob) {
+          AETHER.UI.showToast("SNAPSHOT UNSUPPORTED");
+          return;
+        }
+        this.canvas.toBlob(function (blob) {
+          try {
+            if (!blob) {
+              AETHER.UI.showToast("SNAPSHOT FAILED");
+              return;
+            }
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement("a");
+            link.href = url;
+            link.download = "aether-" + self.currentForm + "-" + Date.now() + ".png";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(function () {
+              URL.revokeObjectURL(url);
+            }, 10000);
+            AETHER.UI.showToast("snapshot saved");
+          } catch (error) {
+            AETHER.UI.showToast("SNAPSHOT FAILED");
+          }
+        }, "image/png");
+      } catch (error) {
+        AETHER.UI.showToast("SNAPSHOT FAILED");
+      }
+    },
+
+    resize: function () {
+      if (!this.renderer || !this.camera) return;
+      /* After a fatal error or context loss the fallback is showing;
+         reallocating framebuffers would only throw. */
+      if (this.failed || !this.gl || this.gl.isContextLost()) return;
+      var cap = this.quality && this.quality.dprCap ? this.quality.dprCap : 1.5;
+      var nativeDpr = window.devicePixelRatio || 1;
+      var dpr = this.crisp ? nativeDpr : Math.min(nativeDpr, cap);
+      this.quality.dpr = dpr;
+      var width = Math.max(1, Math.floor(window.innerWidth * dpr));
+      var height = Math.max(1, Math.floor(window.innerHeight * dpr));
+      if (this.canvas.width !== width || this.canvas.height !== height) {
+        this.canvas.width = width;
+        this.canvas.height = height;
+      }
+      this.camera.resize(width, height);
+      this.renderer.resize(width, height);
+      /* Re-frame aspect-sensitive forms (portrait text) only when the
+         aspect actually changed, so ordinary resizes do not fight zoom. */
+      if (this.sim && this.camera._aspect !== this._lastAspect) {
+        this._lastAspect = this.camera._aspect;
+        var form = AETHER.Forms.get(this.currentForm);
+        if (form && form.preset && form.preset.fit) {
+          this.sim.applyCameraFit(form.preset);
+        }
+      }
+    },
+
+    skipIntro: function (mode) {
+      if (!this.intro || !this.intro.active) return;
+      this.intro.active = false;
+      /* Natural completion lands exactly on home. A deliberate skip eases
+         the remaining distance instead of snapping the camera. */
+      this.camera.finishDolly(mode === "auto" ? 0 : this.reducedMotion ? 0.2 : 0.9);
+      AETHER.UI.finishIntro();
+      AETHER.UI.setReady(true);
+    },
+
+    frame: function (nowMs) {
+      if (!this.running || this.failed) return;
+      try {
+        requestAnimationFrame(this._frameBound);
+        if (document.hidden) {
+          this.last = nowMs / 1000;
+          return;
+        }
+
+        var now = nowMs / 1000;
+        var rawDt = now - this.last;
+        this.last = now;
+        if (!(rawDt > 0)) rawDt = 1 / 60;
+        if (rawDt > 0.25) rawDt = 0.25;
+
+        AETHER.UI.tick(rawDt);
+        this._updateAdaptive(rawDt);
+
+        var dt = Math.min(rawDt, 0.033);
+
+        this.time += dt;
+        /* Wall-clock now drives the dolly; the clamped dt drives the
+           simulation. Both the dolly and intro timeline use the same
+           start and duration, so they finish together at any frame rate. */
+        this.camera.update(dt, now);
+
+        if (this.intro && this.intro.active) {
+          var elapsed = now - this.intro.start;
+          AETHER.UI.setIntroProgress(elapsed / this.intro.duration);
+          if (elapsed >= this.intro.duration) {
+            this.skipIntro("auto");
+          }
+        }
+
+        var pointer = this.camera.pointer;
+        if (pointer.inside) {
+          this.camera.screenToWorld(
+            pointer.nx,
+            pointer.ny,
+            this.camera.distance,
+            this._pointerWorld
+          );
+          if (pointer.down) {
+            this.sim.setPointer(
+              this._pointerWorld[0],
+              this._pointerWorld[1],
+              this._pointerWorld[2],
+              1.5,
+              0.12
+            );
+          } else {
+            this.sim.setPointer(
+              this._pointerWorld[0],
+              this._pointerWorld[1],
+              this._pointerWorld[2],
+              0.1,
+              0.55
+            );
+          }
+        } else {
+          /* Keep the last world point; zero force is stable on leave. */
+          this.sim.setPointer(
+            this._pointerWorld[0],
+            this._pointerWorld[1],
+            this._pointerWorld[2],
+            0,
+            0
+          );
+        }
+
+        this.sim.step(dt, this.time);
+        this.renderer.render(this.camera, this.sim, this.time);
+      } catch (error) {
+        this.fail(error);
+      }
+    },
+
+    fail: function (error) {
+      if (this.failed) return;
+      this.failed = true;
+      this.running = false;
+      try {
+        AETHER.UI.showFatal(error);
+      } catch (e) {
+        var fallback = document.getElementById("fallback");
+        if (fallback) fallback.hidden = false;
+      }
+    }
+  };
+
+  App._frameBound = function (ms) {
+    App.frame(ms);
+  };
+
+  AETHER.App = App;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      App.boot();
+    });
+  } else {
+    App.boot();
+  }
+})();
+</script>
+</body>
+</html>

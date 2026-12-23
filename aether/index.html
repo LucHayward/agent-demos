@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>AETHER · a GPU particle universe</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="An interactive GPU particle universe. Drag to orbit, scroll to zoom, click for a shockwave." aria-keyshortcuts="Space ArrowRight ArrowLeft KeyC KeyT KeyQ KeyP KeyB KeyH KeyF Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7" tabindex="-1"></canvas>
+
+<div id="hud" aria-hidden="false">
+  <header id="brand" class="hud-panel">
+    <div class="brand-mark">AETHER</div>
+    <div class="brand-sub">PARTICLE UNIVERSE</div>
+  </header>
+
+  <section id="stats" class="hud-panel" aria-label="Live statistics">
+    <div class="stat-row"><span id="fps" class="stat-value">0</span><span class="stat-unit">FPS</span></div>
+    <div class="stat-row stat-row-dim"><span id="particles" class="stat-value">0</span><span class="stat-unit">PARTICLES</span></div>
+  </section>
+
+  <section id="caption" aria-live="polite">
+    <div id="form-index" class="caption-index">FORM 01 / 07</div>
+    <div id="form-name" class="caption-name">Spiral Galaxy</div>
+  </section>
+
+  <section id="controls" class="hud-panel" aria-label="Controls">
+    <div class="control-line"><span class="control-key">DRAG</span><span class="control-label">ORBIT</span></div>
+    <div class="control-line"><span class="control-key">WHEEL</span><span class="control-label">ZOOM</span></div>
+    <div class="control-line"><span class="control-key">CLICK</span><span class="control-label">SHOCKWAVE</span></div>
+    <div class="control-line"><span class="control-key">SPACE / ← →</span><span class="control-label">FORM</span></div>
+    <div class="control-line"><span class="control-key">1-7</span><span class="control-label">JUMP</span></div>
+    <div class="control-line"><span class="control-key">C</span><span class="control-label">PALETTE</span></div>
+    <div class="control-line"><span class="control-key">T</span><span class="control-label">TEXT</span></div>
+    <div class="control-line"><span class="control-key">Q</span><span class="control-label">QUALITY</span></div>
+    <div class="control-line"><span class="control-key">P</span><span class="control-label">SNAPSHOT</span></div>
+    <div class="control-line"><span class="control-key">B</span><span class="control-label">CRISP MODE</span></div>
+    <div class="control-line"><span class="control-key">H</span><span class="control-label">HIDE UI</span></div>
+    <div class="control-line"><span class="control-key">F</span><span class="control-label">FULLSCREEN</span></div>
+  </section>
+
+  <nav id="form-nav" aria-label="Forms" inert></nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="text-overlay" role="dialog" aria-modal="true" aria-label="Particle typography" hidden>
+  <form id="text-form" class="text-card" autocomplete="off">
+    <label class="text-eyebrow" for="text-input">PARTICLE TYPOGRAPHY</label>
+    <input id="text-input" type="text" maxlength="24" placeholder="Type a word" spellcheck="false" autocapitalize="off" autocomplete="off">
+    <div class="text-hint">ENTER TO MORPH · ESC TO CANCEL</div>
+  </form>
+</div>
+
+<div id="intro" role="presentation">
+  <div class="intro-inner">
+    <div id="intro-title" class="intro-title">AETHER</div>
+    <div class="intro-rule"><div id="intro-bar-fill"></div></div>
+    <div id="intro-sub" class="intro-sub">A GPU PARTICLE UNIVERSE</div>
+  </div>
+</div>
+
+<div id="fallback" role="alertdialog" aria-modal="true" aria-labelledby="fallback-title" aria-describedby="fallback-message" hidden>
+  <div class="fallback-card">
+    <div class="fallback-eyebrow">AETHER</div>
+    <h1 id="fallback-title">WebGL2 required</h1>
+    <p id="fallback-message">This experience needs WebGL2 with floating-point render targets.</p>
+    <p id="fallback-detail" class="fallback-detail"></p>
+    <button id="fallback-reload" type="button">Reload</button>
+  </div>
+</div>
+
+<script src="js/glutils.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
