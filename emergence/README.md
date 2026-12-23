@@ -68,4 +68,6 @@ published code and maths the show builds on.
 Built by Claude Sonnet 5.6 in Claude Code: parallel agents wrote the acts, separate agents audited
 them, and further passes fixed the findings and checked the result.
 
-Tested only in headless Chrome on an Apple M5 Pro. Not tried: Safari, Firefox, Windows, or a projector.
+Tested in headless Chrome and in Safari's engine (a macOS WebKit view) on an Apple M5 Pro. Not tried:
+a phone, Firefox, Windows or a projector. Expect trouble on a phone: it holds about 1.2 GB of GPU textures,
+and touch only works on the two start buttons.

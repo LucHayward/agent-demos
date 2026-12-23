@@ -641,7 +641,7 @@ self.onmessage = (e) => {
         if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         const k = e.key.toLowerCase();
         if (k === 'f') {
-          document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+          document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();   // iPhone has none
           return;
         }
         if ($('buttons').hidden) return;

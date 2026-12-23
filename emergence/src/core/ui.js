@@ -38,10 +38,11 @@
         sig: `title:${def.id}:${alpha.toFixed(3)}`,
         draw(c, W, H) {
           const u = unit(W, H);
-          c.globalAlpha = alpha;
+          // Alpha goes into the colours: WebKit's fillText ignores globalAlpha when a shadow is set.
+          const ink = (rgb, a = 1) => `rgba(${rgb},${(a * alpha).toFixed(3)})`;
           const scrim = c.createRadialGradient(0, H, 0, 0, H, 900 * u);
-          scrim.addColorStop(0, 'rgba(0,0,0,0.72)');
-          scrim.addColorStop(0.55, 'rgba(0,0,0,0.38)');
+          scrim.addColorStop(0, ink('0,0,0', 0.72));
+          scrim.addColorStop(0.55, ink('0,0,0', 0.38));
           scrim.addColorStop(1, 'rgba(0,0,0,0)');
           c.fillStyle = scrim;
           c.fillRect(0, 0, W, H);
@@ -49,23 +50,23 @@
           let y = H - 66 * u;
           c.shadowColor = 'rgba(0,0,0,0.7)';
           c.shadowBlur = 12 * u;
-          c.fillStyle = 'rgba(225,232,245,0.8)';
+          c.fillStyle = ink('225,232,245', 0.8);
           c.font = `300 ${21 * u}px ${SANS}`;
           c.fillText(def.tagline || '', x, y);
           y -= 40 * u;
           if (def.math) {
-            c.fillStyle = '#fff';
+            c.fillStyle = ink('255,255,255');
             const box = EM.tex.layout(c, def.math, 34 * u);
             y -= box.d;
             box.draw(c, x, y);
             y -= box.a + 30 * u;
           } else y -= 10 * u;
-          c.fillStyle = '#fff';
+          c.fillStyle = ink('255,255,255');
           c.font = `200 ${60 * u}px ${SANS}`;
           c.letterSpacing = `${7 * u}px`;
           c.fillText((def.title || def.id).toUpperCase(), x - 3 * u, y);
           y -= 64 * u;
-          c.fillStyle = '#8fd0ff';
+          c.fillStyle = ink('143,208,255');
           c.font = `600 ${14 * u}px ${SANS}`;
           c.letterSpacing = `${6 * u}px`;
           c.fillText(`ACT ${NUMERALS[index] || ''}`, x, y);
@@ -121,12 +122,11 @@
         sig: `help:${textLine}:${alpha.toFixed(2)}`,
         draw(c, W, H) {
           const u = unit(W, H);
-          c.globalAlpha = alpha;
           c.font = `400 ${14 * u}px ${SANS}`;
           c.textAlign = 'center';
           c.shadowColor = '#000';
           c.shadowBlur = 8 * u;
-          c.fillStyle = 'rgba(235,240,250,0.85)';
+          c.fillStyle = `rgba(235,240,250,${(0.85 * alpha).toFixed(3)})`;   // not globalAlpha: see title()
           c.fillText(textLine, W / 2, H - 16 * u);
         },
       };

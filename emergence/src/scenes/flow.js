@@ -504,52 +504,76 @@ void main() {
     c.lineCap = 'round';
     c.lineJoin = 'round';
     const mid = 0.45 * H;                   // a little above centre, clear of the title card
-    const passes = [['#f00', 'none', 1], ['#00f', 'blur(3px)', 1], ['#0f0', `blur(${Math.round(H * 0.03)}px)`, 2.4]];
+    const passes = [['#f00', 0, 1], ['#00f', 3, 1], ['#0f0', Math.round(H * 0.03), 2.4]];   // colour, blur px, fattening
+    // WebKit has no canvas filter, and notches round joins under 'lighter'. There each layer is painted on a
+    // scratch canvas and added across, a blurred one as the shadow of a copy drawn off-canvas.
+    const scratch = 'filter' in CanvasRenderingContext2D.prototype ? null
+      : Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d');
+    const layer = (color, blur, paint) => {
+      const g = scratch || c;
+      g.save();
+      if (scratch) g.clearRect(0, 0, W, H);
+      else if (blur) g.filter = `blur(${blur}px)`;
+      g.lineCap = g.lineJoin = 'round';
+      g.strokeStyle = g.fillStyle = color;
+      paint(g);
+      g.restore();
+      if (!scratch) return;
+      c.save();
+      if (blur) { c.shadowColor = color; c.shadowBlur = 2 * blur; c.shadowOffsetX = 2 * W; }
+      c.drawImage(scratch.canvas, blur ? -2 * W : 0, 0);
+      c.restore();
+    };
     const centres = [];
+    const centre = (x) => centres.push([(x - W / 2) / H, (H / 2 - mid) / H]);
     let left, right;
     if (kind === 'equation') {
       const S = Math.min(0.26, (aspect * 0.8) / 4.3) * H;
       const total = EQUATION.reduce((n, g) => n + g.w + g.gap, 0) * S;
       left = (W - total) / 2 / W;
       right = 1 - left;
-      for (const [color, filter, fat] of passes) {
-        let x = (W - total) / 2;
-        for (const g of EQUATION) {
-          c.save();
-          c.filter = filter;
-          c.strokeStyle = color;
-          c.translate(x, mid + 0.5 * S);
-          c.scale(S, S);
-          c.lineWidth = g.lw * fat;
-          c.beginPath();
-          g.path(c);
-          c.stroke();
-          c.restore();
-          if (fat === 1 && filter === 'none') centres.push([(x + (g.w * S) / 2 - W / 2) / H, (H / 2 - mid) / H]);
-          x += (g.w + g.gap) * S;
-        }
+      for (const [color, blur, fat] of passes) {
+        layer(color, blur, (g) => {
+          let x = (W - total) / 2;
+          for (const e of EQUATION) {
+            g.save();
+            g.translate(x, mid + 0.5 * S);
+            g.scale(S, S);
+            g.lineWidth = e.lw * fat;
+            g.beginPath();
+            e.path(g);
+            g.stroke();
+            g.restore();
+            if (!blur) centre(x + (e.w * S) / 2);
+            x += (e.w + e.gap) * S;
+          }
+        });
       }
     } else {
       const S = Math.min(0.36, (aspect * 0.8) / 3.4) * H;
-      c.font = `800 ${S}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
-      c.textBaseline = 'middle';
+      const font = `800 ${S}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+      c.font = font;
       const letters = [...'FLOW'];
       const widths = letters.map((l) => c.measureText(l).width);
       const spacing = 0.09 * S;
       const total = widths.reduce((a, b) => a + b, 0) + spacing * 3;
       left = (W - total) / 2 / W;
       right = 1 - left;
-      for (const [color, filter, fat] of passes) {
-        let x = (W - total) / 2;
-        c.filter = filter;
-        c.fillStyle = c.strokeStyle = color;
-        c.lineWidth = fat > 1 ? 0.12 * S : 0.001;
-        letters.forEach((l, i) => {
-          c.fillText(l, x, mid);
-          c.strokeText(l, x, mid);
-          if (fat === 1 && filter === 'none') centres.push([(x + widths[i] / 2 - W / 2) / H, (H / 2 - mid) / H]);
-          x += widths[i] + spacing;
-        });
+      for (const [color, blur, fat] of passes) {
+        // fill and outline are separate layers so that where they overlap they add
+        for (const op of ['fillText', 'strokeText']) {
+          layer(color, blur, (g) => {
+            g.font = font;
+            g.textBaseline = 'middle';
+            g.lineWidth = fat > 1 ? 0.12 * S : 0.001;
+            let x = (W - total) / 2;
+            letters.forEach((l, i) => {
+              g[op](l, x, mid);
+              if (!blur && op === 'fillText') centre(x + widths[i] / 2);
+              x += widths[i] + spacing;
+            });
+          });
+        }
       }
     }
     return { tex: G.canvasTexture(canvas), span: [left, right], centres };

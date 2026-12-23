@@ -1013,7 +1013,8 @@ void main() {
       xrayMap: program('xray-map', XRAY_MAP),
       xrayAct: program('xray-act', XRAY_ACT),
     };
-    const pad = G.target(N, N, { format: 'rgba32f', filter: 'linear' });
+    // Brush strokes blend into the pad; without EXT_float_blend (older iPhones) a 32-bit target rejects them.
+    const pad = G.target(N, N, { format: G.ext.floatBlend ? 'rgba32f' : 'rgba16f', filter: 'linear' });
     const paper = G.program(`out vec4 o; void main() { o = vec4(${PAPER.map((v) => v.toFixed(3)).join(', ')}, 1.0); }`, { name: 'mind-paper' });
     const ambient = G.target(12, 12, { format: 'rgba16f' });
     const atlas = G.target(TILE * SLOTS, TILE * net.hidden, { format: 'rgba16f' });
