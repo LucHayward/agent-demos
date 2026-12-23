@@ -1,6 +1,7 @@
 # agent-demos
 
-Demos and experiments built with AI agents.
+This repo is just storage for experimental demos built with AI agents. Nothing here is a product or is
+maintained, so expect rough edges.
 
 | Project | What it is |
 |---|---|
