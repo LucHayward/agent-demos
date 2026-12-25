@@ -1,0 +1,133 @@
+<canvas id="gl" role="img" aria-label="EX NIHILO, a film computed as you watch"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+
+<p id="hint" aria-hidden="true"></p>
+<p id="gauge" aria-hidden="true"><span></span> <b></b> <small></small></p>
+<p id="said" aria-hidden="true"></p>
+<div id="rule" aria-hidden="true"><i></i></div>
+
+<section id="loading" aria-label="Loading">
+  <div class="below">
+    <p class="figures"><span id="task">starting</span><span id="done"></span></p>
+    <p>contains bright flashes</p>
+    <p id="invite"></p>
+  </div>
+</section>
+
+<section id="title" aria-label="Title">
+  <h1 class="unseen">EX NIHILO, a universe in one file</h1>
+  <p class="above choices"><button data-do="begin">Begin</button><button data-do="explore">Explore</button></p>
+  <div class="below">
+    <p>Computed live, on this machine · 256 seconds · best with sound<span class="whole"> and on the full screen (F)</span> · contains bright flashes</p>
+    <p class="figures" id="weight"></p>
+    <p id="lost"></p>
+    <p class="changed" hidden><span></span><button data-do="restore">Restore</button></p>
+  </div>
+</section>
+
+<section id="end" aria-label="Credits">
+  <figure id="score">
+    <canvas role="img" aria-label="Every note of the film’s music"></canvas>
+    <figcaption class="figures"></figcaption>
+  </figure>
+  <p class="above byline">Written by Claude Opus 5.6</p>
+  <div class="below">
+    <p class="figures" id="credits"></p>
+    <p class="choices">
+      <button data-do="begin">Watch again</button>
+      <button data-do="explore">Explore</button>
+      <button data-do="change">Change the physics</button>
+      <button data-do="checks">Run the checks</button>
+      <button data-do="source">Read the source</button>
+    </p>
+    <p class="changed" hidden><span></span><button data-do="restore">Restore</button></p>
+  </div>
+</section>
+
+<nav id="ruler" aria-label="The nine acts, by scale"></nav>
+<aside id="label" aria-label="About this act"></aside>
+<ul id="facts" class="figures" aria-label="Live from the simulation"></ul>
+
+<nav id="acts" aria-label="Go to an act"></nav>
+<nav id="tools" aria-label="Controls">
+  <button data-do="film" class="exploring" aria-keyshortcuts="Escape">Film</button>
+  <button data-do="pause" id="pause" aria-keyshortcuts="Space">Pause</button>
+  <button data-do="mute" id="mute" aria-keyshortcuts="M">Mute</button>
+  <button data-do="fullscreen" id="full" class="touring" aria-keyshortcuts="F">Full screen</button>
+  <button data-do="explore" class="touring" aria-keyshortcuts="Escape">Explore</button>
+  <button data-do="checks" class="exploring" aria-keyshortcuts="T">Checks</button>
+  <button data-do="editor" class="exploring" aria-keyshortcuts="E">Shaders</button>
+  <button data-do="source" class="exploring" aria-keyshortcuts="S">Source</button>
+  <button data-do="help" aria-label="Help" aria-keyshortcuts="?">?</button>
+</nav>
+
+<section id="checks" class="panel" role="dialog" aria-label="Checks" tabindex="-1">
+  <header>
+    <p class="count" id="count"></p>
+    <button data-do="close">Close</button>
+    <p id="bench"></p>
+    <p class="heads" aria-hidden="true">
+      <span></span><span>what is measured, and where the answer comes from</span>
+      <span>measured</span><span>known</span><span>within limits</span><span>off by</span><span></span>
+    </p>
+  </header>
+  <ol id="tests"></ol>
+</section>
+
+<section id="editor" class="panel" role="dialog" aria-label="Shaders" tabindex="-1">
+  <header>
+    <label><select id="pick" aria-label="Which shader"></select></label>
+    <button data-do="restore" id="revert">Revert</button>
+    <button data-do="checks">Checks</button>
+    <button data-do="close">Close</button>
+  </header>
+  <div class="code">
+    <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+    <div id="page">
+      <pre id="ink" class="ink" aria-hidden="true"></pre>
+      <textarea id="text" aria-label="Shader source" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </div>
+  </div>
+  <footer>
+    <p id="verdict" role="status"></p>
+    <button data-do="check">Check this act</button>
+    <div id="answer" role="status"></div>
+  </footer>
+</section>
+
+<section id="reader" class="panel" role="dialog" aria-label="The source of this page" tabindex="-1">
+  <header><p id="extent"></p><h2 id="file"></h2><button data-do="close">Close</button></header>
+  <nav id="files" aria-label="Files"></nav>
+  <div class="code" tabindex="0" aria-label="Source"><pre class="ink"></pre></div>
+</section>
+
+<section id="help" class="panel" role="dialog" aria-label="Keys" tabindex="-1">
+  <dl>
+    <div><dt>drag</dt><dd>Look around, even while paused. Wheel to move closer</dd></div>
+    <div><dt>space</dt><dd>Pause</dd></div>
+    <div><dt>← →</dt><dd>Previous or next act</dd></div>
+    <div><dt>1 – 9</dt><dd>Go to an act</dd></div>
+    <div><dt>M</dt><dd>Sound on or off</dd></div>
+    <div><dt>F</dt><dd>Full screen</dd></div>
+    <div><dt>esc</dt><dd>From the film into its act, to explore and to change it, and back</dd></div>
+    <div><dt>T</dt><dd>Run the checks</dd></div>
+    <div><dt>E</dt><dd>Edit the shaders while they run</dd></div>
+    <div><dt>S</dt><dd>Read the source of this page</dd></div>
+    <div><dt>N</dt><dd>Notes: watch the score while it plays</dd></div>
+    <div><dt>H</dt><dd>Hide all text</dd></div>
+    <div><dt>0</dt><dd>Back to the title</dd></div>
+  </dl>
+  <button data-do="close">Close</button>
+</section>
+
+<section id="fault" role="alert">
+  <div>
+    <h2></h2>
+    <p></p>
+    <pre></pre>
+    <button id="skip">Go on with the next act</button>
+    <button id="again">Reload</button>
+  </div>
+</section>
+<p id="news" class="unseen" aria-live="polite"></p>
+<noscript><p style="color:#f4efe6;font:16px sans-serif;padding:3em">This film is computed in the browser and needs JavaScript.</p></noscript>

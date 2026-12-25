@@ -3,5 +3,7 @@
 *.mov
 *.webm
 shots/
+stills/
+.work/
 dev.html
 .DS_Store
